@@ -50,7 +50,7 @@
     font-size:clamp(30px,7vw,52px); font-weight:900; color:#ffd94d; pointer-events:none;
     text-shadow:0 3px 0 #b97f06, 0 8px 24px rgba(0,0,0,.6); opacity:0; transition:opacity .2s; }
   .panel { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; text-align:center; color:#fff;
+    align-items:center; justify-content:flex-start; text-align:center; color:#fff;
     background:radial-gradient(ellipse at center, rgba(24,10,44,.18) 0%, rgba(24,10,44,.72) 100%);
     padding:18px; overflow-y:auto; }
   .panel h1 { font-size:clamp(38px,9vw,64px); font-weight:900; letter-spacing:1px;
@@ -71,9 +71,23 @@
   .btn.ghost { background:rgba(255,255,255,.14); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.35);
     border:2px solid rgba(255,255,255,.5); }
   .row { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:center; }
-  #levelRow { display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; justify-content:center; }
-  .lvl { pointer-events:auto; width:118px; padding:12px 8px 10px; border-radius:16px; cursor:pointer;
+  #levelRow { display:grid; grid-template-columns:repeat(6,118px); gap:10px; margin-top:14px;
+    justify-content:center; max-width:96vw; }
+  .lvl { pointer-events:auto; padding:10px 6px 8px; border-radius:16px; cursor:pointer;
     background:rgba(30,16,56,.72); border:2px solid rgba(255,217,77,.55); color:#fff; }
+  .lvl .zone { font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; opacity:.8; }
+  #levelInfo { margin-top:10px; font-size:14px; font-weight:800; color:#ffe9b0;
+    background:rgba(24,12,46,.62); border-radius:12px; padding:7px 16px; max-width:94vw; }
+  @media (max-width:760px){
+    #levelRow { grid-template-columns:repeat(4,1fr); width:min(94vw,520px); gap:7px; }
+    .lvl { padding:7px 3px 6px; border-radius:12px; }
+    .lvl .n { font-size:19px !important; } .lvl .t { font-size:11px !important; }
+    .lvl .s { font-size:13px !important; min-height:16px !important; }
+    #panelStart h1 { font-size:30px; } .panel .sub { font-size:13px; }
+    .howto { font-size:12.5px !important; padding:7px 10px !important; }
+    .lvl .zone { display:none; } .ageRow { margin-top:8px; } #levelInfo { margin-top:7px; }
+    #levelInfo { font-size:12.5px; padding:6px 10px; }
+  }
   .lvl.sel { border-color:#ffd94d; background:rgba(90,52,10,.85); box-shadow:0 0 0 2px #ffd94d inset; }
   .lvl.locked { opacity:.45; cursor:default; }
   .lvl .n { font-size:24px; font-weight:900; }
@@ -89,7 +103,13 @@
   .hidden { display:none !important; }
   #encourage { min-height:52px; font-size:clamp(17px,4.4vw,21px); font-weight:800; color:#ffe9b0;
     max-width:480px; line-height:1.45; margin-top:8px; }
-  .brand { margin-top:16px; font-size:13px; opacity:.75; font-weight:700; letter-spacing:1px; }
+  .brand { margin-top:12px; font-size:13px; opacity:.75; font-weight:700; letter-spacing:1px; }
+  .panel > :first-child { margin-top:auto; }
+  .panel > :last-child { margin-bottom:auto; }
+  #panelStart h1 { font-size:clamp(32px,6.5vw,52px); }
+  #panelStart .howto { margin-top:10px; padding:8px 16px; font-size:14px; line-height:1.5; }
+  #panelStart .btn { margin-top:12px; padding:12px 38px; }
+  .lvl .n { font-size:21px; }
 </style>
 </head>
 <body>
@@ -117,8 +137,9 @@
 
 <div class="panel" id="panelStart">
   <h1>🏮 LƯỚT VÁN 3D</h1>
-  <div class="sub">Lái ván đèn lồng bay qua thành phố trên mây — trời sắp tối rồi!</div>
+  <div class="sub">12 màn · 4 khu trên mây — lái ván đèn lồng, trời sắp tối rồi!</div>
   <div id="levelRow"></div>
+  <div id="levelInfo"></div>
   <div class="ageRow"><span>Độ tuổi:</span>
     <button class="ageBtn" id="ageKid">Dưới 18</button>
     <button class="ageBtn" id="ageAdult">Từ 18</button>
@@ -129,7 +150,7 @@
     Giữ <b>⚡</b> (hoặc Shift) để tăng tốc — điểm ×1,5 nhưng lái nặng tay hơn!
   </div>
   <button class="btn" id="btnPlay">▶ BAY NGAY</button>
-  <div class="brand">MokoStar Studio</div>
+  <div class="brand">MokoStar Studio · bản 12 màn · tốc độ mới</div>
 </div>
 
 <div class="panel hidden" id="panelWin">
@@ -161,7 +182,7 @@
 <script>
 "use strict";
 /* ============================================================
-   LƯỚT VÁN 3D / Cloud Surf 3D — bản mẫu GĐ1 (lõi lái vuốt/phím/chuột)
+   LƯỚT VÁN 3D / Cloud Surf 3D — Phase A: 12 màn/4 khu, tốc độ mới (lõi lái vuốt/phím/chuột)
    Thiết kế: SPEC-THIET-KE.md (thầy duyệt 12/12/2026)
    Đầu vào tách driver: keyboard/mouse/touch ghi vào `input`;
    GĐ2 thêm gesture driver (dây rối webcam) ghi cùng `input`.
@@ -173,14 +194,43 @@ function mulberry32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0;
   let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t;
   return ((t^t>>>14)>>>0)/4294967296; }; }
 
-/* ---------- cấu hình màn ---------- */
+/* ---------- cấu hình màn: 12 màn / 4 khu (Phase A 12/12/2026) ----------
+   Tốc độ nền nâng ~+25–35% so với bản 3 màn (14→18 / 18→22 / 22→26);
+   tăng tốc giữ +40%. Khoảng cách sự kiện giãn theo tốc độ (pace) để
+   nhịp quyết định vẫn ~1,5–3 giây. unlockStars = sao cần ở màn này
+   để mở màn kế (màn đầu 1★ cho có đà, từ màn 3 là 2★ chuẩn nhà). */
+const BUILD_ID = "luot-van-3d-2026-12-12-phaseA-12levels-v2";
+console.log("[Lướt Ván 3D] BUILD_ID =", BUILD_ID);
+const ZONES = ["Phố Đèn Sớm","Chợ Mây","Sông Mây Hoàng Hôn","Tháp Trăng"];
 const LEVELS = [
-  { name:"Phố Đèn Sớm", len:720,  v0:14, v1:18, target:850,  lat:4.4, obsGap:[52,72], monsters:0, wind:0,
-    sky:[0x3a1c5e,0xff9a56], fog:0x8a4a6e, roof:0x8e2f3c, tower:0x4a2c4e },
-  { name:"Chợ Mây",     len:1150, v0:18, v1:22, target:1450, lat:4.2, obsGap:[44,62], monsters:2, wind:0,
-    sky:[0x241448,0xd95f7e], fog:0x5e3560, roof:0x6e2438, tower:0x38224a },
-  { name:"Tháp Trăng",  len:1500, v0:22, v1:26, target:2050, lat:3.7, obsGap:[38,54], monsters:3, wind:1,
-    sky:[0x0d1030,0x4a3a7e], fog:0x2c2450, roof:0x4a1e34, tower:0x241a3e },
+  /* Khu 1 — Phố Đèn Sớm (hoàng hôn ấm) */
+  { name:"Phố Đèn Sớm", zone:0, len:900,  v0:18,   v1:23,   target:900,  lat:4.4, obsGap:[56,76],  monsters:[], wind:0,   ring:0.58, moveObs:0,    unlockStars:1,
+    sky:[0x3a1c5e,0xff9a56], fog:0x8a4a6e, roof:0x8e2f3c, tower:0x4a2c4e, cloud:0xf3d9e8, starOp:0.3 },
+  { name:"Hẻm Đèn Giấy", zone:0, len:1000, v0:19.5, v1:24.5, target:1000, lat:4.3, obsGap:[58,78],  monsters:[], wind:0,   ring:0.60, moveObs:0,    unlockStars:1,
+    sky:[0x3a1c5e,0xff8a4d], fog:0x84466a, roof:0x93303a, tower:0x4e2a4a, cloud:0xf3d3e2, starOp:0.35 },
+  { name:"Cầu Đèn Hoa", zone:0, len:1120, v0:20.5, v1:25.5, target:1100, lat:4.2, obsGap:[60,80],  monsters:["chaser"], wind:0, ring:0.60, moveObs:0.15, unlockStars:2,
+    sky:[0x331a58,0xf97e5e], fog:0x7a4066, roof:0x8e2f42, tower:0x45284e, cloud:0xeccfe4, starOp:0.42 },
+  /* Khu 2 — Chợ Mây (chạng vạng hồng tím) */
+  { name:"Chợ Mây", zone:1, len:1250, v0:22.5, v1:27.5, target:1200, lat:4.2, obsGap:[64,86],  monsters:["chaser","ambusher"], wind:0, ring:0.60, moveObs:0.35, unlockStars:2,
+    sky:[0x241448,0xd95f7e], fog:0x5e3560, roof:0x6e2438, tower:0x38224a, cloud:0xe8c8e0, starOp:0.55 },
+  { name:"Phiên Chợ Nổi", zone:1, len:1380, v0:23.5, v1:28.5, target:1300, lat:4.1, obsGap:[66,88],  monsters:["chaser","ambusher","chaser"], wind:0.5, ring:0.62, moveObs:0.45, unlockStars:2,
+    sky:[0x201242,0xc9557e], fog:0x553058, roof:0x662238, tower:0x34204a, cloud:0xe2bcd8, starOp:0.62 },
+  { name:"Gác Chuông Mây", zone:1, len:1500, v0:24.5, v1:29.5, target:1400, lat:4.0, obsGap:[68,90],  monsters:["ambusher","flanker","chaser"], wind:0.7, ring:0.62, moveObs:0.5, unlockStars:2,
+    sky:[0x1c103e,0xb84e74], fog:0x4c2c54, roof:0x5e2036, tower:0x2e1e46, cloud:0xd8b2d2, starOp:0.68 },
+  /* Khu 3 — Sông Mây Hoàng Hôn (khu MỚI: xanh sông + cam hoàng hôn) */
+  { name:"Sông Mây Hoàng Hôn", zone:2, len:1500, v0:26,   v1:31,   target:1450, lat:4.1, obsGap:[72,96],  monsters:["flanker","chaser","ambusher"], wind:0.8, ring:0.64, moveObs:0.5, unlockStars:2,
+    sky:[0x123a5e,0xff7e47], fog:0x3d5a6e, roof:0x9e3d34, tower:0x1e3a4a, cloud:0xcfe4e2, starOp:0.45 },
+  { name:"Bến Đèn Sông Mây", zone:2, len:1640, v0:27,   v1:32.5, target:1550, lat:4.0, obsGap:[74,98],  monsters:["flanker","shy","chaser","ambusher"], wind:1.0, ring:0.65, moveObs:0.55, unlockStars:2,
+    sky:[0x10324e,0xf2703f], fog:0x36505e, roof:0x93382f, tower:0x1a3442, cloud:0xc2dcd8, starOp:0.52 },
+  { name:"Thác Mây Đỏ", zone:2, len:1760, v0:28.5, v1:34,   target:1650, lat:3.9, obsGap:[76,100], monsters:["shy","flanker","ambusher","chaser"], wind:1.2, ring:0.66, moveObs:0.6, unlockStars:2,
+    sky:[0x2a1a44,0xe85a3c], fog:0x4a3450, roof:0x8a2f30, tower:0x241e3e, cloud:0xe4c4c8, starOp:0.65 },
+  /* Khu 4 — Tháp Trăng (đêm trăng) */
+  { name:"Tháp Trăng", zone:3, len:1900, v0:30,   v1:35.5, target:1750, lat:3.8, obsGap:[80,106], monsters:["chaser","ambusher","flanker","shy"], wind:1.3, ring:0.66, moveObs:0.6, unlockStars:2,
+    sky:[0x0d1030,0x4a3a7e], fog:0x2c2450, roof:0x4a1e34, tower:0x241a3e, cloud:0xb8b4dc, starOp:0.95 },
+  { name:"Cung Trăng Treo", zone:3, len:2040, v0:31.5, v1:37.5, target:1850, lat:3.7, obsGap:[84,110], monsters:["ambusher","flanker","chaser","shy","ambusher"], wind:1.5, ring:0.68, moveObs:0.65, unlockStars:2,
+    sky:[0x0a0d2a,0x41356e], fog:0x262046, roof:0x421c30, tower:0x201838, cloud:0xaaa6d2, starOp:0.98 },
+  { name:"Đỉnh Tháp Trăng", zone:3, len:2240, v0:33.5, v1:40,   target:2000, lat:3.6, obsGap:[88,116], monsters:["chaser","flanker","ambusher","shy","chaser"], wind:1.8, ring:0.68, moveObs:0.7, unlockStars:2,
+    sky:[0x070a24,0x382e62], fog:0x201c3e, roof:0x3a1a2c, tower:0x1a1432, cloud:0x9e9ac6, starOp:1.0 },
 ];
 const ALT_MIN=0, ALT_MAX=3.4;
 
@@ -337,6 +387,8 @@ const MAT = {
   hat:   new THREE.MeshLambertMaterial({ color:0xf5a623 }),
   monsterA: new THREE.MeshLambertMaterial({ color:0xd93b4e }),
   monsterB: new THREE.MeshLambertMaterial({ color:0x7a3fd9 }),
+  monsterC: new THREE.MeshLambertMaterial({ color:0x1fa89a }),
+  monsterD: new THREE.MeshLambertMaterial({ color:0xf27bb5 }),
   white: new THREE.MeshBasicMaterial({ color:0xffffff }),
   black: new THREE.MeshBasicMaterial({ color:0x1a1026 }),
 };
@@ -450,6 +502,38 @@ const trail=new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors:
   transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide }));
 trail.frustumCulled=false; scene.add(trail);
 const trailHist=[]; /* {x,y,z} */
+/* vệt gió tốc độ: đường kẻ lao ngược hai bên ván, đậm dần theo tốc độ/tăng tốc */
+const SPEEDLINE_N=90;
+const slPos=new Float32Array(SPEEDLINE_N*2*3);
+const slGeo=new THREE.BufferGeometry();
+slGeo.setAttribute("position", new THREE.BufferAttribute(slPos,3));
+const slMat=new THREE.LineBasicMaterial({ color:0xffe2b0, transparent:true, opacity:0,
+  blending:THREE.AdditiveBlending, depthWrite:false });
+const speedLines=new THREE.LineSegments(slGeo, slMat);
+speedLines.frustumCulled=false; scene.add(speedLines);
+const slData=Array.from({length:SPEEDLINE_N},()=>{
+  const a=Math.random()*Math.PI*2, r=3.6+Math.random()*6.5;
+  return { lat:Math.cos(a)*r, alt:1.6+Math.sin(a)*r*0.62, off:Math.random()*115 };
+});
+function updateSpeedLines(dt){
+  const show=G.state==="playing" && G.speed>19;
+  slMat.opacity+= ((show?clamp((G.speed-19)/46,0,0.55)+(G.boosting?0.25:0):0)-slMat.opacity)*Math.min(1,dt*5);
+  speedLines.visible=slMat.opacity>0.02;
+  if(!speedLines.visible) return;
+  const stretch=1.2+G.speed*0.11;
+  for(let i=0;i<SPEEDLINE_N;i++){
+    const d=slData[i];
+    d.off-=G.speed*dt*1.0;
+    if(d.off<-14){ d.off=78+Math.random()*42;
+      const a=Math.random()*Math.PI*2, r=3.6+Math.random()*6.5;
+      d.lat=Math.cos(a)*r; d.alt=1.6+Math.sin(a)*r*0.62; }
+    trackPoint(G.z+d.off, d.lat, d.alt, V3);
+    slPos.set([V3.x,V3.y,V3.z], i*6);
+    trackPoint(G.z+d.off+stretch, d.lat, d.alt, V3);
+    slPos.set([V3.x,V3.y,V3.z], i*6+3);
+  }
+  slGeo.attributes.position.needsUpdate=true;
+}
 function updateTrail(headPos, width, heat){
   trailHist.unshift({x:headPos.x,y:headPos.y,z:headPos.z});
   if(trailHist.length>TRAIL_N) trailHist.pop();
@@ -523,7 +607,7 @@ function makeMonster(type){
     const p1=new THREE.Mesh(pGeo,MAT.black); p1.position.set(-0.26,0.18,0.77);
     const p2=new THREE.Mesh(pGeo,MAT.black); p2.position.set(0.26,0.18,0.77);
     g.add(e1,e2,p1,p2);
-  } else { /* đón đầu: ô tím chặn trước mặt */
+  } else if(type==="ambusher"){ /* đón đầu: ô tím chặn trước mặt */
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1.05,14,8,0,Math.PI*2,0,Math.PI/2), MAT.monsterB);
     dome.scale.y=0.75; g.add(dome);
     const tip=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.7,8), MAT.gold);
@@ -542,6 +626,35 @@ function makeMonster(type){
       const l=new THREE.Mesh(new THREE.SphereGeometry(0.14,7,6), MAT.lanternBody);
       l.position.set(Math.cos(a)*1.05,-0.08,Math.sin(a)*1.05); g.add(l);
     }
+  } else if(type==="flanker"){ /* đánh vòng sườn: diều xanh ngọc lượn ngang cắt mặt */
+    const body=new THREE.Mesh(new THREE.ConeGeometry(0.85,1.7,4), MAT.monsterC);
+    body.rotation.x=Math.PI/2; body.rotation.y=Math.PI/4; body.scale.y=1; g.add(body);
+    const finGeo=new THREE.ConeGeometry(0.42,1.15,4);
+    const f1=new THREE.Mesh(finGeo,MAT.monsterC); f1.position.set(-0.95,0.1,-0.25); f1.rotation.z=1.25; g.add(f1);
+    const f2=new THREE.Mesh(finGeo,MAT.monsterC); f2.position.set(0.95,0.1,-0.25); f2.rotation.z=-1.25; g.add(f2);
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.9,4), MAT.gold);
+    tail.position.set(0,0.35,-0.95); tail.rotation.x=-0.7; g.add(tail);
+    const eGeo=new THREE.SphereGeometry(0.15,9,7);
+    const e1=new THREE.Mesh(eGeo,MAT.white); e1.position.set(-0.24,0.22,0.55);
+    const e2=new THREE.Mesh(eGeo,MAT.white); e2.position.set(0.24,0.22,0.55);
+    const pGeo=new THREE.SphereGeometry(0.075,8,6);
+    const p1=new THREE.Mesh(pGeo,MAT.black); p1.position.set(-0.24,0.22,0.68);
+    const p2=new THREE.Mesh(pGeo,MAT.black); p2.position.set(0.24,0.22,0.68);
+    g.add(e1,e2,p1,p2);
+  } else { /* nhát: cục hồng nhỏ, lại gần là né ra nhưng chắn đường hẹp */
+    const body=new THREE.Mesh(new THREE.SphereGeometry(0.62,12,10), MAT.monsterD);
+    body.scale.y=0.9; g.add(body);
+    const earGeo=new THREE.ConeGeometry(0.18,0.5,6);
+    const ear1=new THREE.Mesh(earGeo,MAT.monsterD); ear1.position.set(-0.34,0.58,0); ear1.rotation.z=0.35; g.add(ear1);
+    const ear2=new THREE.Mesh(earGeo,MAT.monsterD); ear2.position.set(0.34,0.58,0); ear2.rotation.z=-0.35; g.add(ear2);
+    const eGeo=new THREE.SphereGeometry(0.13,9,7);
+    const e1=new THREE.Mesh(eGeo,MAT.white); e1.position.set(-0.22,0.14,0.52);
+    const e2=new THREE.Mesh(eGeo,MAT.white); e2.position.set(0.22,0.14,0.52);
+    const pGeo=new THREE.SphereGeometry(0.065,8,6);
+    const p1=new THREE.Mesh(pGeo,MAT.black); p1.position.set(-0.22,0.14,0.63);
+    const p2=new THREE.Mesh(pGeo,MAT.black); p2.position.set(0.22,0.14,0.63);
+    const mouth=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.04,6,12,Math.PI), MAT.black);
+    mouth.position.set(0,-0.2,0.55); g.add(e1,e2,p1,p2,mouth);
   }
   g.visible=false; scene.add(g); return g;
 }
@@ -551,11 +664,9 @@ const obstaclePool=[];
 for(let i=0;i<14;i++) obstaclePool.push({kind:"pillar",mesh:makeObstacle("pillar")});
 for(let i=0;i<12;i++) obstaclePool.push({kind:"roof",mesh:makeObstacle("roof")});
 for(let i=0;i<12;i++) obstaclePool.push({kind:"wire",mesh:makeObstacle("wire")});
-const monsterPool=[
-  {type:"chaser",mesh:makeMonster("chaser")},{type:"chaser",mesh:makeMonster("chaser")},
-  {type:"ambusher",mesh:makeMonster("ambusher")},{type:"ambusher",mesh:makeMonster("ambusher")},
-  {type:"chaser",mesh:makeMonster("chaser")},{type:"ambusher",mesh:makeMonster("ambusher")},
-];
+const monsterPool=[];
+for(const t of ["chaser","ambusher","flanker","shy"])
+  for(let i=0;i<3;i++) monsterPool.push({type:t,mesh:makeMonster(t)});
 
 /* ---------- âm thanh tổng hợp WebAudio ---------- */
 let audioCtx=null, muted=false;
@@ -589,11 +700,17 @@ const G={
   invuln:0, wobble:0, time:0, nearSaid:false, comboSaidAt:0, fps:0,
   rings:[], lanterns:[], obstacles:[], monsters:[], age:"kid",
 };
-let save={ stars:[0,0,0], best:[0,0,0], age:"kid" };
-try{ const s=JSON.parse(localStorage.getItem("luotVan3d")||"null"); if(s) save=s; }catch(e){}
+/* lưu tiến trình: bản cũ 3 màn -> đệm thành 12 màn, giữ nguyên sao/kỷ lục/tuổi */
+let save={ v:2, stars:Array(LEVELS.length).fill(0), best:Array(LEVELS.length).fill(0), age:"kid" };
+try{ const s=JSON.parse(localStorage.getItem("luotVan3d")||"null");
+  if(s){ for(let i=0;i<LEVELS.length;i++){
+      save.stars[i]=clamp(Math.floor(+((s.stars||[])[i])||0),0,3);
+      save.best[i]=Math.max(0,Math.floor(+((s.best||[])[i])||0)); }
+    save.age=s.age; } }catch(e){}
 G.age = save.age==="adult" ? "adult" : "kid";
-function persist(){ save.age=G.age; try{ localStorage.setItem("luotVan3d", JSON.stringify(save)); }catch(e){} }
-function unlocked(i){ return i===0 || save.stars[i-1]>=2; }
+function persist(){ save.age=G.age; save.v=2;
+  try{ localStorage.setItem("luotVan3d", JSON.stringify(save)); }catch(e){} }
+function unlocked(i){ return i===0 || save.stars[i-1]>=LEVELS[i-1].unlockStars; }
 function comboMult(){ return Math.min(5, 1+Math.floor(G.combo/4)); }
 
 /* ---------- sinh màn ---------- */
@@ -607,11 +724,13 @@ function buildLevel(idx){
   MAT.roof.color.setHex(L.roof);
   towerMat.map=facadeTexture("#"+L.tower.toString(16).padStart(6,"0"));
   towerMat.needsUpdate=true;
-  scene.getObjectByName("stars").material.opacity = idx===0?0.35:(idx===1?0.6:0.95);
+  scene.getObjectByName("stars").material.opacity = L.starOp;
+  MAT.cloud.color.setHex(L.cloud);
 
   /* tháp hai bên + mây + cột đèn biên + đèn lồng bay trang trí */
   let ti=0;
-  for(let z=-30; z<L.len+160 && ti<218; z+=13+rnd()*9){
+  const towerStep=Math.max(13,(L.len+190)/104);
+  for(let z=-30; z<L.len+160 && ti<218; z+=towerStep*(0.75+rnd()*0.55)){
     for(const side of [-1,1]){
       if(ti>=218) break;
       const lat=side*(11+rnd()*13), h=9+rnd()*17, w=5+rnd()*4.5;
@@ -630,7 +749,8 @@ function buildLevel(idx){
   towers.instanceMatrix.needsUpdate=true; roofs.instanceMatrix.needsUpdate=true;
 
   let ci=0;
-  for(let z=-40; z<L.len+180 && ci<128; z+=16+rnd()*14){
+  const cloudStep=Math.max(16,(L.len+220)/118);
+  for(let z=-40; z<L.len+180 && ci<128; z+=cloudStep*(0.7+rnd()*0.7)){
     trackPoint(z, (rnd()-0.5)*46, -6.5-rnd()*3, V3);
     dummy.position.copy(V3); dummy.rotation.set(0,rnd()*3,0);
     dummy.scale.set(7+rnd()*9, 1.6+rnd()*1.4, 5+rnd()*6); dummy.updateMatrix();
@@ -641,7 +761,8 @@ function buildLevel(idx){
   clouds.instanceMatrix.needsUpdate=true;
 
   let ei=0;
-  for(let z=0; z<=L.len+24 && ei<318; z+=12){
+  const edgeStep=Math.max(12,L.len/152);
+  for(let z=0; z<=L.len+24 && ei<318; z+=edgeStep){
     for(const side of [-1,1]){
       trackPoint(z, side*(L.lat+1.1), 0.15, V3);
       dummy.position.copy(V3); dummy.rotation.set(0,0,0);
@@ -654,7 +775,8 @@ function buildLevel(idx){
   edgePosts.instanceMatrix.needsUpdate=true;
 
   let fi=0;
-  for(let z=10; z<L.len+120 && fi<88; z+=20+rnd()*26){
+  const floatStep=Math.max(20,(L.len+110)/82);
+  for(let z=10; z<L.len+120 && fi<88; z+=floatStep*(0.65+rnd()*0.8)){
     trackPoint(z, (rnd()-0.5)*34, 3+rnd()*8, V3);
     dummy.position.copy(V3); dummy.rotation.set(0,0,0);
     const s=0.8+rnd()*0.9; dummy.scale.set(s,s*0.85,s); dummy.updateMatrix();
@@ -677,7 +799,8 @@ function buildLevel(idx){
   const obsByKind={pillar:obstaclePool.filter(o=>o.kind==="pillar"),
                    roof:obstaclePool.filter(o=>o.kind==="roof"),
                    wire:obstaclePool.filter(o=>o.kind==="wire")};
-  let z=55, guard=0, nextObsZ=95+rnd()*30;
+  const pace=((L.v0+L.v1)/2)/20; /* giãn khoảng cách theo tốc độ: nhịp quyết định không đổi */
+  let z=55*pace, guard=0, nextObsZ=(95+rnd()*30)*pace;
   while(z<L.len-45 && guard++<400){
     if(z>=nextObsZ){
       /* chướng ngại theo lịch cố định (obsGap) — bảo đảm nhịp quyết định */
@@ -692,45 +815,45 @@ function buildLevel(idx){
         trackPoint(z,lat,alt,V3); mesh.position.copy(V3);
         mesh.rotation.y=Math.atan2(cx(z+4)-cx(z-4),-8)+Math.PI;
         G.obstacles.push({z,lat,alt,halfLat,altLo,altHi,mesh,kind,hitDone:false,
-          moveAmp:(idx>=1 && rnd()<0.5)?1.1:0, movePhase:rnd()*6.28, baseLat:lat});
+          moveAmp:(rnd()<L.moveObs)?1.1:0, movePhase:rnd()*6.28, baseLat:lat});
       }
       nextObsZ=z+L.obsGap[0]+rnd()*(L.obsGap[1]-L.obsGap[0]);
-      z+=26+rnd()*12;
+      z+=(26+rnd()*12)*pace;
       continue;
     }
     const roll=rnd();
-    if(roll<0.58 && ri<ringPool.length){
+    if(roll<L.ring && ri<ringPool.length){
       /* vòng sáng lệch khỏi đường an toàn */
       const lat=(rnd()*2-1)*(L.lat-0.9), alt=0.7+rnd()*2.3;
       const mesh=ringPool[ri++];
       trackPoint(z,lat,alt,V3); mesh.position.copy(V3);
       mesh.rotation.y=Math.atan2(cx(z+4)-cx(z-4),-8)+Math.PI;
       G.rings.push({z,lat,alt,mesh,done:false});
-      z+=24+rnd()*12;
+      z+=(24+rnd()*12)*pace;
     } else {
       /* vệt đèn lồng cong dẫn tay lái */
       const n=5+Math.floor(rnd()*3), lat0=(rnd()*2-1)*(L.lat-1.4),
             lat1=(rnd()*2-1)*(L.lat-1.4), alt0=0.6+rnd()*2.2, alt1=0.6+rnd()*2.2;
       for(let i=0;i<n && li<lanternPool.length;i++){
-        const t=n===1?0:i/(n-1), lz=z+i*4.2;
+        const t=n===1?0:i/(n-1), lz=z+i*4.2*pace;
         const lat=lerp(lat0,lat1,t)+Math.sin(t*Math.PI)*0.7*(lat1>lat0?1:-1);
         const alt=lerp(alt0,alt1,t)+Math.sin(t*Math.PI)*0.5;
         const mesh=lanternPool[li++];
         trackPoint(lz,lat,alt,V3); mesh.position.copy(V3);
         G.lanterns.push({z:lz,lat,alt,mesh,done:false});
       }
-      z+=n*4.2+9+rnd()*9;
+      z+=(n*4.2+9+rnd()*9)*pace;
     }
   }
-  /* quái tính cách từ khu 2 */
-  if(L.monsters>0){
-    const spots=[0.3,0.55,0.78].slice(0,L.monsters);
-    spots.forEach((f,i)=>{
-      const type=i%2===0?"chaser":"ambusher";
+  /* quái tính cách theo cấu hình màn: đuổi thẳng / đón đầu / đánh vòng sườn / nhát */
+  if(L.monsters.length){
+    const n=L.monsters.length;
+    L.monsters.forEach((type,i)=>{
+      const f=n===1?0.45:0.2+0.66*(i/(n-1));
       const slot=monsterPool.find(o=>o.type===type && !G.monsters.some(m=>m.mesh===o.mesh));
       if(!slot) return;
       G.monsters.push({ type, mesh:slot.mesh, spawnZ:L.len*f, active:false, done:false,
-        z:0, lat:0, alt:1.6, life:0, warned:false });
+        z:0, lat:0, alt:1.6, life:0, warned:false, phase:Math.random()*6.28, side:i%2?1:-1 });
     });
   }
 }
@@ -808,12 +931,13 @@ function updateHUD(){
 
 /* ---------- luồng màn chơi ---------- */
 function startLevel(idx){
+  idx=clamp(Math.floor(idx)||0,0,LEVELS.length-1);
   G.level=idx; buildLevel(idx);
   G.state="playing"; G.z=0; G.lat=0; G.alt=1.4; G.targetLat=0; G.targetAlt=1.4;
   G.score=0; G.combo=0; G.hearts=3; G.heartsLost=0; G.boost=40; G.boosting=false;
   G.invuln=0; G.wobble=0; G.time=0; G.nearSaid=false; G.comboSaidAt=0;
   trailHist.length=0;
-  $("hudLevel").textContent="Màn "+(idx+1)+" · "+LEVELS[idx].name;
+  $("hudLevel").textContent="Màn "+(idx+1)+"/"+LEVELS.length+" · "+LEVELS[idx].name;
   $("panelStart").classList.add("hidden");
   $("panelWin").classList.add("hidden");
   $("panelLose").classList.add("hidden");
@@ -835,9 +959,11 @@ function endWin(){
   let note="Đèn lồng: \"Về đích rồi! Mở quà đi nào!\"";
   if(G.score<L.target) note+=" · Còn thiếu "+(L.target-G.score)+" điểm để thêm 1 sao.";
   if(G.heartsLost>0) note+=" · Không mất tim nào sẽ được thêm 1 sao.";
-  if(G.level<2 && !unlocked(G.level+1)) note+=" · Đạt 2 sao màn này để mở màn tiếp theo.";
+  if(G.level<LEVELS.length-1 && !unlocked(G.level+1))
+    note+=" · Đạt "+L.unlockStars+" sao màn này để mở màn tiếp theo.";
+  if(G.level===LEVELS.length-1) note+=" · 🏆 Bạn đã chinh phục Đỉnh Tháp Trăng — hết 12 màn!";
   $("winNote").textContent=note;
-  $("btnNext").style.display=(G.level<2 && unlocked(G.level+1))?"":"none";
+  $("btnNext").style.display=(G.level<LEVELS.length-1 && unlocked(G.level+1))?"":"none";
   $("panelWin").classList.remove("hidden");
   renderLevelRow();
 }
@@ -859,26 +985,39 @@ function toMenu(){
   buildLevel(G.level); G.z=0; G.lat=0; G.alt=1.4; trailHist.length=0;
   renderLevelRow();
 }
+const MONSTER_VI={chaser:"đuổi thẳng",ambusher:"đón đầu",flanker:"đánh vòng sườn",shy:"quái nhát"};
+function levelFeatures(L){
+  const f=[];
+  if(L.monsters.length) f.push("👾 "+[...new Set(L.monsters)].map(t=>MONSTER_VI[t]).join(" + "));
+  if(L.wind) f.push("🌬️ gió ngang");
+  if(L.moveObs>=0.35) f.push("chướng ngại di chuyển");
+  return f.length?f.join(" · "):"vòng sáng + đèn lồng";
+}
 function renderLevelRow(){
   const row=$("levelRow"); row.innerHTML="";
   LEVELS.forEach((L,i)=>{
     const d=document.createElement("div");
     const lock=!unlocked(i);
     d.className="lvl"+(i===G.level?" sel":"")+(lock?" locked":"");
-    d.innerHTML="<div class='n'>"+(lock?"🔒":(i+1))+"</div><div class='t'>"+L.name+"</div>"+
+    d.innerHTML="<div class='zone'>"+ZONES[L.zone]+"</div>"+
+      "<div class='n'>"+(lock?"🔒":(i+1))+"</div><div class='t'>"+L.name+"</div>"+
       "<div class='s'>"+"★".repeat(save.stars[i])+"☆".repeat(3-save.stars[i])+"</div>"+
-      (lock?"<div class='t'>Cần 2★ màn trước</div>":"<div class='t'>Kỷ lục: "+save.best[i]+"</div>");
+      (lock?"<div class='t'>Cần "+LEVELS[i-1].unlockStars+"★ màn "+i+"</div>"
+           :"<div class='t'>"+L.v0+"→"+L.v1+" m/s · Kỷ lục: "+save.best[i]+"</div>");
     if(!lock) d.addEventListener("click",()=>{ ensureAudio(); SFX.click(); G.level=i; buildLevel(i);
       G.z=0;G.lat=0;G.alt=1.4;trailHist.length=0; renderLevelRow(); });
     row.appendChild(d);
   });
+  const L=LEVELS[G.level];
+  $("levelInfo").textContent="Màn "+(G.level+1)+"/"+LEVELS.length+" · "+L.name+" ("+ZONES[L.zone]+") · "+
+    L.len+"m · "+L.v0+"→"+L.v1+" m/s · "+levelFeatures(L)+" · mục tiêu "+L.target+" điểm";
   $("ageKid").classList.toggle("sel",G.age==="kid");
   $("ageAdult").classList.toggle("sel",G.age==="adult");
 }
 $("ageKid").addEventListener("click",()=>{ G.age="kid"; persist(); renderLevelRow(); });
 $("ageAdult").addEventListener("click",()=>{ G.age="adult"; persist(); renderLevelRow(); });
 $("btnPlay").addEventListener("click",()=>{ ensureAudio(); SFX.click(); startLevel(G.level); });
-$("btnNext").addEventListener("click",()=>{ ensureAudio(); startLevel(Math.min(2,G.level+1)); });
+$("btnNext").addEventListener("click",()=>{ ensureAudio(); startLevel(Math.min(LEVELS.length-1,G.level+1)); });
 $("btnReplayWin").addEventListener("click",()=>{ ensureAudio(); startLevel(G.level); });
 $("btnReplayLose").addEventListener("click",()=>{ ensureAudio(); clearInterval(encourageTimer); startLevel(G.level); });
 $("btnMenuWin").addEventListener("click",toMenu);
@@ -928,13 +1067,15 @@ function animate(){
   if(G.state==="playing"){
     G.time+=dt;
     pollKeys();
-    /* lái bằng phím: dời mục tiêu */
-    if(input.keyX) G.targetLat=clamp(G.targetLat+input.keyX*7.5*dt,-L.lat,L.lat);
-    if(input.keyY) G.targetAlt=clamp(G.targetAlt+input.keyY*5.2*dt,ALT_MIN,ALT_MAX);
-    /* gió ngang khu 3 */
-    if(L.wind) G.targetLat=clamp(G.targetLat+Math.sin(G.time*0.7)*1.5*dt,-L.lat,L.lat);
-    /* ván bám mục tiêu có quán tính nhẹ (~80ms làm mượt) */
-    const k=1-Math.exp(-dt/0.085);
+    /* lái bằng phím: tốc độ lái tăng theo tốc độ bay để luôn kịp né */
+    const latRate=clamp(G.speed*0.42,7.5,15), altRate=clamp(G.speed*0.30,5.2,10.5);
+    if(input.keyX) G.targetLat=clamp(G.targetLat+input.keyX*latRate*dt,-L.lat,L.lat);
+    if(input.keyY) G.targetAlt=clamp(G.targetAlt+input.keyY*altRate*dt,ALT_MIN,ALT_MAX);
+    /* gió ngang (cấu hình theo màn) */
+    if(L.wind) G.targetLat=clamp(G.targetLat+Math.sin(G.time*0.7)*L.wind*dt,-L.lat,L.lat);
+    /* ván bám mục tiêu: bay càng nhanh bám càng gọn (tau 85ms -> 45ms) */
+    const tau=clamp(1.55/Math.max(G.speed,14),0.045,0.085);
+    const k=1-Math.exp(-dt/tau);
     const prevLat=G.lat, prevAlt=G.alt;
     G.lat+=(G.targetLat-G.lat)*k;
     G.alt+=(G.targetAlt-G.alt)*k;
@@ -990,8 +1131,12 @@ function animate(){
         if(G.z>=m.spawnZ){
           m.active=true; m.life=0; m.mesh.visible=true;
           if(m.type==="chaser"){ m.z=G.z-15; m.lat=G.lat+(Math.random()<0.5?-2.4:2.4); m.alt=1.7; }
+          else if(m.type==="flanker"){ m.z=G.z+58; m.lat=m.side*(L.lat+1.6); m.alt=1.9; }
+          else if(m.type==="shy"){ m.z=G.z+55; m.lat=(Math.random()<0.5?-1:1)*1.4; m.alt=1.7; }
           else { m.z=G.z+52; m.lat=0; m.alt=1.7; }
-          if(!m.warned){ m.warned=true; say("monster"); centerMsg(m.type==="chaser"?"👾 QUÁI ĐUỔI SAU LƯNG!":"☂️ QUÁI CHẶN TRƯỚC MẶT!"); }
+          if(!m.warned){ m.warned=true; say("monster");
+            centerMsg({chaser:"👾 QUÁI ĐUỔI SAU LƯNG!",ambusher:"☂️ QUÁI CHẶN TRƯỚC MẶT!",
+              flanker:"🪁 QUÁI LƯỢN NGANG CẮT MẶT!",shy:"🌸 QUÁI NHÁT CHẮN ĐƯỜNG!"}[m.type]); }
         }
         continue;
       }
@@ -1002,6 +1147,20 @@ function animate(){
         m.lat+=(clamp(G.lat,-L.lat,L.lat)-m.lat)*Math.min(1,dt*1.15);
         m.alt+=((G.alt+0.9)-m.alt)*Math.min(1,dt*1.3);
         if(m.life>13 || m.z<G.z-34){ m.done=true; m.mesh.visible=false; continue; }
+      } else if(m.type==="flanker"){
+        /* lượn ngang qua lại cắt mặt ván, tiến chậm về phía người chơi */
+        m.z-=dt*2.2;
+        m.lat=Math.sin(m.life*1.5+m.phase)*(L.lat+0.7);
+        m.alt=1.9+Math.sin(G.time*3.1+m.phase)*0.55;
+        if(m.z<G.z-6 || m.life>16){ m.done=true; m.mesh.visible=false; continue; }
+      } else if(m.type==="shy"){
+        /* nhát: ván lại gần theo chiều ngang là né ra, nhưng vẫn chắn lối */
+        const dz=m.z-G.z;
+        if(dz<26 && Math.abs(G.lat-m.lat)<2.1)
+          m.lat=clamp(m.lat+(m.lat>=G.lat?1:-1)*dt*4.6,-L.lat,L.lat);
+        else m.lat+=(clamp(G.lat,-L.lat,L.lat)*0.55-m.lat)*Math.min(1,dt*0.5);
+        m.alt=1.7+Math.sin(G.time*2.6+m.phase)*0.3;
+        if(m.z<G.z-6){ m.done=true; m.mesh.visible=false; continue; }
       } else {
         m.lat+=(clamp(G.lat,-L.lat,L.lat)-m.lat)*Math.min(1,dt*0.55);
         m.alt=1.7+Math.sin(G.time*2.2)*0.35;
@@ -1013,6 +1172,7 @@ function animate(){
       if(Math.abs(dz)<1.25 && Math.hypot(G.lat-m.lat,(G.alt+0.9)-m.alt)<1.35){
         onMonsterTouch();
         if(m.type==="chaser"){ m.z=G.z-17; m.lat*=-0.7; }
+        else if(m.type==="shy"){ m.lat=clamp(m.lat+(m.lat>=0?2.6:-2.6),-L.lat,L.lat); }
         else { m.done=true; m.mesh.visible=false; }
       }
     }
@@ -1043,7 +1203,8 @@ function animate(){
 
   /* vệt sáng */
   trackPoint(G.z-1.5,G.lat,G.alt+0.02,V3);
-  updateTrail(V3, 0.34, G.boosting?1:comboMult()/5);
+  updateTrail(V3, 0.30, G.boosting?1:Math.max(comboMult()/5, clamp((G.speed-18)/38,0,0.8)));
+  updateSpeedLines(dt);
 
   /* hiện/ẩn vật theo khoảng cách (tiết kiệm vẽ) */
   for(const r of G.rings) if(!r.done) r.mesh.visible=(r.z-G.z)>-6 && (r.z-G.z)<150;
@@ -1057,10 +1218,10 @@ function animate(){
   /* camera bám sau, khóa nghiêng ±8° */
   trackPoint(G.z-10.5, G.lat*0.55, G.alt+3.1, camPos);
   camera.position.lerp(camPos, G.state==="playing"?Math.min(1,dt*7):Math.min(1,dt*2.5));
-  trackPoint(G.z+13, G.lat*0.8, G.alt+1.15, lookPos);
+  trackPoint(G.z+13+G.speed*0.16, G.lat*0.8, G.alt+1.15, lookPos);
   camera.lookAt(lookPos);
   camera.rotation.z+=clamp(-(G.latVel||0)*0.012,-0.14,0.14);
-  const targetFov=G.boosting?70:62;
+  const targetFov=62+clamp((G.speed-20)*0.26,0,7)+(G.boosting?8:0);
   if(Math.abs(camera.fov-targetFov)>0.1){
     camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*4); camera.updateProjectionMatrix();
   }
@@ -1079,11 +1240,19 @@ animate();
 
 /* hooks cho QA tự động (không ảnh hưởng người chơi) */
 window.__game={
-  getState:()=>({ state:G.state, level:G.level, z:Math.round(G.z), len:LEVELS[G.level].len,
+  buildId:BUILD_ID,
+  levels:()=>LEVELS.map((L,i)=>({ i, name:L.name, zone:ZONES[L.zone], len:L.len, v0:L.v0, v1:L.v1,
+    target:L.target, wind:L.wind, monsters:L.monsters.slice(), unlockStars:L.unlockStars })),
+  unlockAll:()=>{ save.stars=save.stars.map(()=>Math.max(2,0)); persist(); renderLevelRow(); },
+  setBoost:(n)=>{ G.boost=clamp(n,0,100); updateHUD(); },
+  getState:()=>({ state:G.state, level:G.level, levelName:LEVELS[G.level].name,
+    zone:ZONES[LEVELS[G.level].zone], z:Math.round(G.z), len:LEVELS[G.level].len,
+    v0:LEVELS[G.level].v0, v1:LEVELS[G.level].v1,
     lat:+G.lat.toFixed(2), alt:+G.alt.toFixed(2), score:G.score, combo:G.combo,
     mult:comboMult(), hearts:G.hearts, boost:Math.round(G.boost), boosting:G.boosting,
-    speed:+G.speed.toFixed(1), fps:G.fps, age:G.age,
-    stars:save.stars.slice(), unlocked:[0,1,2].map(unlocked),
+    speed:+G.speed.toFixed(1), fov:+camera.fov.toFixed(1), fps:G.fps, age:G.age, buildId:BUILD_ID,
+    stars:save.stars.slice(), best:save.best.slice(),
+    unlocked:LEVELS.map((_,i)=>unlocked(i)),
     triangles:renderer.info.render.triangles, drawCalls:renderer.info.render.calls }),
   start:(i)=>startLevel(i||0),
   setTarget:(lat,alt)=>{ G.targetLat=lat; G.targetAlt=alt; },
