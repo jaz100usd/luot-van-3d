@@ -199,7 +199,7 @@ function mulberry32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0;
    tăng tốc giữ +40%. Khoảng cách sự kiện giãn theo tốc độ (pace) để
    nhịp quyết định vẫn ~1,5–3 giây. unlockStars = sao cần ở màn này
    để mở màn kế (màn đầu 1★ cho có đà, từ màn 3 là 2★ chuẩn nhà). */
-const BUILD_ID = "luot-van-3d-2026-12-12-phaseA-12levels-v2";
+const BUILD_ID = "luot-van-3d-2026-12-14-phaseA-12levels-char2";
 console.log("[Lướt Ván 3D] BUILD_ID =", BUILD_ID);
 const ZONES = ["Phố Đèn Sớm","Chợ Mây","Sông Mây Hoàng Hôn","Tháp Trăng"];
 const LEVELS = [
@@ -426,60 +426,230 @@ const finishGate = new THREE.Group();
   scene.add(finishGate);
 })();
 
-/* ---------- nhân vật bé thám hiểm + ván đèn lồng ---------- */
+/* ---------- nhân vật bé thám hiểm + ván đèn lồng (bản char2 14/12: chibi dễ thương) ---------- */
 const hero = new THREE.Group(); scene.add(hero);
-let scarfMesh, lanternFace, boardMesh, heroBody;
+let scarfMesh, lanternFace, boardMesh, heroBody, heroHead, armL, armR, scarfSegs=[];
 (function buildHero(){
+  /* vật liệu riêng cho nhân vật */
+  const lam=(c,e)=>new THREE.MeshLambertMaterial({ color:c, emissive:e||0x000000 });
+  const M={
+    skin:lam(0xffd3a3), hair:lam(0x4a2c20), coat:lam(0x1f8a9c), coatDark:lam(0x166b7a),
+    cream:lam(0xfff1d6), coral:lam(0xd93b4e), coralDark:lam(0xc73a55), gold:lam(0xffc94d,0x664400),
+    navy:lam(0x8a8a5c), boot:lam(0x6e4526), hat:lam(0xa9713f), hatBand:lam(0x6e4526), glove:lam(0x8a5a33),
+    blush:new THREE.MeshBasicMaterial({ color:0xff9db0 }),
+    eye:new THREE.MeshBasicMaterial({ color:0x241631 }),
+    white:new THREE.MeshBasicMaterial({ color:0xffffff }),
+    lamp:lam(0xffd98a,0x6b4a00), lampRib:lam(0xe07b24,0x552a00),
+    deck:lam(0x7d8aa0), deckEdge:lam(0xd8cdb8), cyan:new THREE.MeshBasicMaterial({ color:0x37e0e8 }),
+  };
+  function mesh(geo,mat,x,y,z){ const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); return m; }
+  function ball(r,mat,x,y,z,sx,sy,sz,hi){
+    const m=mesh(new THREE.SphereGeometry(r,hi?18:12,hi?13:9),mat,x,y,z);
+    m.scale.set(sx||1,sy||1,sz||1); return m;
+  }
+  function cyl(rt,rb,h,mat,x,y,z,seg){ return mesh(new THREE.CylinderGeometry(rt,rb,h,seg||12),mat,x,y,z); }
+
+  /* ===== ván cong viền vàng phát sáng ===== */
   boardMesh = new THREE.Group();
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.95,0.14,2.5),
-    new THREE.MeshLambertMaterial({ color:0x8e2f3c }));
-  deck.position.y=0; boardMesh.add(deck);
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(1.02,0.06,2.56), MAT.gold);
-  trim.position.y=-0.08; boardMesh.add(trim);
-  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.95,0.13,0.7),
-    new THREE.MeshLambertMaterial({ color:0x8e2f3c }));
-  tip.position.set(0,0.22,-1.45); tip.rotation.x=-0.55; boardMesh.add(tip);
-  /* đèn lồng bạn đồng hành ở mũi ván */
+  function deckShape(w,l){
+    const s=new THREE.Shape();
+    s.moveTo(0,l/2);
+    s.bezierCurveTo(w*0.62,l*0.34, w/2,l*0.05, w/2,-l*0.28);
+    s.bezierCurveTo(w/2,-l*0.46, w*0.3,-l/2, 0,-l/2);
+    s.bezierCurveTo(-w*0.3,-l/2, -w/2,-l*0.46, -w/2,-l*0.28);
+    s.bezierCurveTo(-w/2,l*0.05, -w*0.62,l*0.34, 0,l/2);
+    return s;
+  }
+  function deckGeo(w,l,t){
+    const g=new THREE.ExtrudeGeometry(deckShape(w,l),
+      { depth:t, bevelEnabled:true, bevelThickness:0.03, bevelSize:0.03, bevelSegments:1, curveSegments:8 });
+    g.rotateX(-Math.PI/2); return g; /* mặt ván nằm ngang, mũi về -z */
+  }
+  const deckEdge=mesh(deckGeo(1.14,3.0,0.07),M.deckEdge,0,-0.1,0);
+  const cyanStrip=mesh(deckGeo(1.16,3.02,0.035),M.cyan,0,-0.055,0); boardMesh.add(cyanStrip);
+  const deck=mesh(deckGeo(1.04,2.92,0.1),M.deck,0,-0.03,0);
+  const stripe=mesh(deckGeo(0.3,2.5,0.03),lam(0x93a3ba),0,0.045,0.05);
+  boardMesh.add(deckEdge,deck,stripe);
+  /* mũi ván cong lên */
+  const tip=mesh(deckGeo(0.72,0.85,0.08),M.deckEdge,0,0.14,-1.62);
+  tip.rotation.x=0.5; boardMesh.add(tip);
+  const tipEdge=mesh(deckGeo(0.8,0.9,0.05),M.cyan,0,0.1,-1.62);
+  tipEdge.rotation.x=0.5; boardMesh.add(tipEdge);
+  /* vây đuôi + 2 đèn nhỏ góc đuôi ván */
+  const fin=mesh(new THREE.ConeGeometry(0.16,0.42,4),M.coatDark,0,-0.24,1.18);
+  fin.rotation.x=Math.PI; fin.scale.z=2.2; boardMesh.add(fin);
+  /* 2 vòng cyan phát sáng dưới chân + 2 thruster cyan dưới ván (theo mẫu) */
+  [[-0.21,0.2],[0.21,-0.24]].forEach(([x,z])=>{
+    const ringF=mesh(new THREE.TorusGeometry(0.24,0.035,6,20),M.cyan,x,0.09,z);
+    ringF.rotation.x=Math.PI/2; boardMesh.add(ringF);
+    const gl=makeGlow(0.8,0.55); gl.position.set(x,0.12,z); boardMesh.add(gl);
+  });
+  [-0.3,0.3].forEach(x=>{
+    const th=cyl(0.11,0.16,0.3,M.hatBand,x,-0.24,0.95);
+    const flame=mesh(new THREE.ConeGeometry(0.11,0.42,10),M.cyan,x,-0.55,0.95);
+    flame.rotation.x=Math.PI;
+    const gl=makeGlow(1.0,0.8); gl.position.set(x,-0.5,0.95);
+    boardMesh.add(th,flame,gl);
+  });
+
+  /* ===== đèn lồng bạn đồng hành: có gân, mặt quay về camera ===== */
   lanternFace = new THREE.Group();
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42,14,11), MAT.lanternBody);
-  lamp.scale.y=0.88; lanternFace.add(lamp);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.26,0.14,10), MAT.roof);
-  cap.position.y=0.42; lanternFace.add(cap);
-  const eyeGeo=new THREE.SphereGeometry(0.062,8,6);
-  const e1=new THREE.Mesh(eyeGeo,MAT.black); e1.position.set(-0.15,0.06,0.38);
-  const e2=new THREE.Mesh(eyeGeo,MAT.black); e2.position.set(0.15,0.06,0.38);
-  const mouth=new THREE.Mesh(new THREE.TorusGeometry(0.11,0.028,6,12,Math.PI), MAT.black);
-  mouth.position.set(0,-0.08,0.39); mouth.rotation.z=Math.PI;
-  lanternFace.add(e1,e2,mouth);
-  const gl=makeGlow(3.4,0.9); lanternFace.add(gl);
-  lanternFace.position.set(0.66,0.98,-1.3); /* lệch bên mũi ván để thấy mặt bạn đồng hành */
-  lanternFace.rotation.y=Math.PI; /* mặt quay về phía camera/người chơi */
+  const lamp=ball(0.44,M.lamp,0,0,0,1,0.9,1,1); lanternFace.add(lamp);
+  [[0.3,0.33],[0.44,0.1],[0.44,-0.12],[0.31,-0.32]].forEach(([r,y])=>{
+    const rib=mesh(new THREE.TorusGeometry(r,0.022,5,16),M.lampRib,0,y,0);
+    rib.rotation.x=Math.PI/2; lanternFace.add(rib);
+  });
+  lanternFace.add(cyl(0.17,0.24,0.16,M.hatBand,0,0.44,0));
+  const hangRing=mesh(new THREE.TorusGeometry(0.11,0.028,6,14),M.hatBand,0,0.62,0);
+  lanternFace.add(hangRing);
+  [-1,1].forEach(side=>{
+    const wing=ball(0.3,new THREE.MeshBasicMaterial({ color:0xbfeef5, transparent:true, opacity:0.45, depthWrite:false }),
+      0.52*side,0.18,0.1,1.25,0.5,0.16);
+    wing.rotation.z=side*0.55; wing.name="lanternWing"+side; lanternFace.add(wing);
+  });
+  lanternFace.add(cyl(0.23,0.17,0.13,M.hatBand,0,-0.44,0));
+  const tassel=mesh(new THREE.ConeGeometry(0.09,0.3,8),M.coral,0,-0.66,0);
+  tassel.rotation.x=Math.PI; lanternFace.add(tassel);
+  /* mặt dễ thương phía +z (về phía người chơi) */
+  [-0.16,0.16].forEach(x=>{
+    lanternFace.add(ball(0.075,M.eye,x,0.05,0.4,1,1.25,0.55));
+    lanternFace.add(ball(0.028,M.white,x-0.025,0.1,0.45,1,1,0.5));
+    lanternFace.add(ball(0.075,M.blush,x*1.75,-0.1,0.36,1,0.62,0.4));
+  });
+  const lmouth=mesh(new THREE.TorusGeometry(0.1,0.03,6,14,Math.PI),M.eye,0,-0.06,0.42);
+  lmouth.rotation.z=Math.PI; lanternFace.add(lmouth);
+  const gl=makeGlow(3.6,0.9); lanternFace.add(gl);
+  lanternFace.position.set(1.02,1.9,-0.95); lanternFace.scale.setScalar(0.82);
   boardMesh.add(lanternFace);
   hero.add(boardMesh);
 
+  /* ===== bé thám hiểm chibi ===== */
   heroBody = new THREE.Group();
-  const legGeo=new THREE.CylinderGeometry(0.13,0.15,0.62,8);
-  const legL=new THREE.Mesh(legGeo,new THREE.MeshLambertMaterial({color:0x33415e}));
-  legL.position.set(-0.2,0.38,0.05); legL.rotation.x=0.25;
-  const legR=legL.clone(); legR.position.set(0.2,0.38,-0.28); legR.rotation.x=-0.3;
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.44,0.85,10), MAT.coat);
-  torso.position.y=1.08;
-  const belt=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.14,10), MAT.hat);
-  belt.position.y=0.78;
-  const armGeo=new THREE.CylinderGeometry(0.1,0.11,0.72,8);
-  const armL=new THREE.Mesh(armGeo,MAT.coat);
-  armL.position.set(-0.55,1.25,0); armL.rotation.z=0.85;
-  const armR=new THREE.Mesh(armGeo,MAT.coat);
-  armR.position.set(0.55,1.25,0); armR.rotation.z=-0.85;
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.4,14,11), MAT.skin);
-  head.position.y=1.92;
-  const hat=new THREE.Mesh(new THREE.ConeGeometry(0.52,0.55,12), MAT.hat);
-  hat.position.y=2.32; hat.rotation.x=-0.12;
-  scarfMesh=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.07,1.15), MAT.scarf);
-  scarfMesh.position.set(0,1.62,0.55);
-  const scarfRing=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.11,8,14), MAT.scarf);
-  scarfRing.position.y=1.6; scarfRing.rotation.x=Math.PI/2.3;
-  heroBody.add(legL,legR,torso,belt,armL,armR,head,hat,scarfMesh,scarfRing);
+
+  /* chân: quần ngắn + tất + ủng mũi cong, đứng so le kiểu lướt ván */
+  function leg(x,z,tilt){
+    const g=new THREE.Group(); g.position.set(x,0.62,z); g.rotation.x=tilt;
+    g.add(cyl(0.16,0.175,0.5,M.navy,0,-0.12,0));            /* quần cargo kaki */
+    const cuff=mesh(new THREE.TorusGeometry(0.165,0.05,6,14),M.cream,0,-0.36,0);
+    cuff.rotation.x=Math.PI/2; g.add(cuff);                  /* gấu quần xắn */
+    g.add(cyl(0.14,0.15,0.22,M.boot,0,-0.44,0));             /* cổ ủng cao */
+    const boot=ball(0.17,M.boot,0,-0.52,-0.06,0.92,0.72,1.55); /* ủng */
+    const toe=ball(0.13,M.boot,0,-0.46,-0.3,0.95,0.8,1);
+    const sole=ball(0.17,M.cream,0,-0.6,-0.06,0.98,0.34,1.62);
+    g.add(boot,toe,sole);
+    return g;
+  }
+  heroBody.add(leg(-0.21,0.2,0.16), leg(0.21,-0.24,-0.14));
+
+  /* thân áo khoác bo tròn + bụng kem + viền vàng + cúc */
+  const torso=ball(0.47,M.coat,0,1.12,0,0.94,1.08,0.86,1); heroBody.add(torso);
+  const zip=ball(0.5,M.gold,0,1.14,-0.4,0.07,0.62,0.1); heroBody.add(zip); /* khóa kéo vàng */
+  [-0.22,0.22].forEach(x=>{
+    const cp=ball(0.5,M.coatDark,x,1.3,-0.38,0.26,0.24,0.14);
+    const cf=ball(0.5,M.gold,x,1.4,-0.42,0.28,0.07,0.12);
+    heroBody.add(cp,cf);                                              /* túi ngực nhỏ */
+  });
+  [-0.24,0.24].forEach(x=>{
+    const pocket=ball(0.5,M.coatDark,x,0.94,-0.36,0.34,0.3,0.16);
+    const flap=ball(0.5,M.gold,x,1.06,-0.4,0.36,0.09,0.14);
+    heroBody.add(pocket,flap);                                /* 2 túi hộp trước ngực/bụng */
+  });
+  const hem=mesh(new THREE.TorusGeometry(0.42,0.06,7,16),M.hatBand,0,0.72,0);
+  hem.rotation.x=Math.PI/2; hem.scale.set(1,0.9,1); heroBody.add(hem);
+  heroBody.add(ball(0.09,M.gold,0,0.72,-0.44,1.25,0.8,0.5)); /* khóa thắt lưng */
+  const collar=mesh(new THREE.TorusGeometry(0.27,0.1,7,16),M.gold,0,1.56,0);
+  collar.rotation.x=Math.PI/2.15; heroBody.add(collar);
+
+  /* ba lô sau lưng — điểm nhấn chính từ camera sau */
+  const pack=new THREE.Group(); pack.position.set(0,1.14,0.42); pack.rotation.x=0.08;
+  pack.add(ball(0.4,lam(0xb07a45),0,0,0.05,0.92,1.12,0.62,1));
+  pack.add(ball(0.34,lam(0x96683a),0,0.3,0.14,0.95,0.55,0.55));        /* nắp ba lô da */
+  pack.add(ball(0.19,lam(0xc08a52),0,-0.22,0.28,1.1,0.85,0.45));            /* túi trước */
+  [-0.16,0.16].forEach(x=>{                                          /* dây đai + khóa ba lô */
+    pack.add(ball(0.5,M.hatBand,x,0.05,0.3,0.14,0.85,0.1));
+    pack.add(ball(0.07,M.gold,x,-0.08,0.36,1.1,0.85,0.5));
+  });
+  [-0.3,0.3].forEach(x=>{
+    const strap=mesh(new THREE.TorusGeometry(0.3,0.05,6,16,Math.PI),M.hatBand,x,0.18,-0.18);
+    strap.rotation.set(0,Math.PI/2,0); pack.add(strap);
+  });
+  heroBody.add(pack);
+
+  /* tay: vai bo tròn, cẳng tay gập, găng kem — giang giữ thăng bằng */
+  function arm(side){
+    const g=new THREE.Group(); g.position.set(0.42*side,1.4,0);
+    g.add(ball(0.17,M.coat,0,0,0));                                   /* cầu vai */
+    const upper=cyl(0.115,0.13,0.44,M.coat,0.2*side,-0.1,0);
+    upper.rotation.z=side*1.05; g.add(upper);
+    const fore=new THREE.Group(); fore.position.set(0.4*side,-0.2,0);
+    const fc=cyl(0.1,0.115,0.4,M.coatDark,0.1*side,0.1,-0.04);
+    fc.rotation.z=side*0.65; fore.add(fc);
+    fore.add(ball(0.15,M.glove,0.22*side,0.26,-0.08,1,1.1,1));       /* găng tay nâu */
+    fore.add(ball(0.07,M.glove,0.14*side,0.18,-0.2));                 /* ngón cái */
+    g.add(fore);
+    g.userData.fore=fore;
+    return g;
+  }
+  armL=arm(-1); armR=arm(1);
+  heroBody.add(armL,armR);
+
+  /* đầu chibi: mặt, tóc, mũ vành thám hiểm */
+  heroHead=new THREE.Group(); heroHead.position.y=1.98;
+  heroHead.add(ball(0.46,M.skin,0,0,0,1,0.96,0.94,1));
+  [-0.45,0.45].forEach(x=> heroHead.add(ball(0.11,M.skin,x,-0.02,0,0.55,1,0.8))); /* tai */
+  /* tóc: mũ tóc sau + mái 3 lọn + tóc mai */
+  heroHead.add(ball(0.475,M.hair,0,0.1,0.09,1,0.94,0.96,1));
+  heroHead.add(ball(0.44,M.skin,0,-0.06,-0.1,0.96,0.92,0.9,1));        /* mặt lộ dưới tóc */
+  [-0.26,0,0.26].forEach((x,i)=>
+    heroHead.add(ball(0.17,M.hair,x,0.34,-0.34,1.15,0.8,0.8)));      /* mái */
+  [-0.42,0.42].forEach(x=> heroHead.add(ball(0.16,M.hair,x,0.05,-0.18,0.7,1.5,0.9)));
+  /* mắt to + long lanh, mày, mũi, miệng cười, má hồng */
+  [-0.17,0.17].forEach(x=>{
+    heroHead.add(ball(0.085,M.eye,x,0.02,-0.42,1,1.3,0.55));
+    heroHead.add(ball(0.032,M.white,x-0.03,0.08,-0.47,1,1,0.5));
+    heroHead.add(ball(0.016,M.white,x+0.035,-0.03,-0.47,1,1,0.5));
+    const brow=mesh(new THREE.TorusGeometry(0.09,0.022,6,12,Math.PI*0.8),M.hair,x,0.17,-0.42);
+    brow.rotation.z=Math.PI*0.1; heroHead.add(brow);
+    heroHead.add(ball(0.1,M.blush,x*1.85,-0.14,-0.36,1,0.6,0.4));
+  });
+  heroHead.add(ball(0.045,M.skin,0,-0.08,-0.46,1,0.85,0.7));         /* mũi */
+  const mouth=mesh(new THREE.TorusGeometry(0.11,0.032,6,14,Math.PI),M.eye,0,-0.16,-0.43);
+  mouth.rotation.z=Math.PI; heroHead.add(mouth);
+  heroHead.add(ball(0.055,new THREE.MeshBasicMaterial({color:0xff8fa5}),0,-0.21,-0.42,1.2,0.6,0.4)); /* lưỡi hồng */
+  /* mũ phi công da nâu: chóp ôm đầu + vành tai + đèn trán vàng phát sáng (theo mẫu) */
+  const hatG=new THREE.Group(); hatG.position.set(0,0.16,0.03); hatG.rotation.x=-0.06;
+  hatG.add(ball(0.5,M.hat,0,0.08,0.02,1,0.82,0.97,1));               /* chóp mũ */
+  const band=cyl(0.5,0.52,0.16,M.hatBand,0,-0.08,0.02,18); band.scale.z=0.95; hatG.add(band);
+  [-0.48,0.48].forEach(x=>{
+    const cup=cyl(0.19,0.19,0.12,lam(0xc9a05e),x,-0.2,0.02,16);       /* tai nghe tròn */
+    cup.rotation.z=Math.PI/2;
+    const flap=ball(0.22,M.hat,x*0.96,-0.42,0.02,0.4,1.1,0.9);        /* vạt tai da */
+    hatG.add(cup,flap);
+  });
+  const lampBase=cyl(0.13,0.15,0.1,M.hatBand,0,0.16,-0.46); lampBase.rotation.x=Math.PI/2.3; hatG.add(lampBase);
+  const foreLamp=ball(0.105,M.lamp,0,0.18,-0.52,1,1,0.6);
+  const fgl=makeGlow(0.85,0.9); fgl.position.copy(foreLamp.position);
+  hatG.add(foreLamp,fgl);
+  heroHead.add(hatG);
+  heroBody.add(heroHead);
+
+  /* khăn quàng: vòng cổ + 2 đuôi bay có sọc đầu khăn */
+  const ring=mesh(new THREE.TorusGeometry(0.31,0.12,8,16),M.coral,0,1.6,0);
+  ring.rotation.x=Math.PI/2.2; heroBody.add(ring);
+  scarfMesh=new THREE.Group(); scarfMesh.position.set(-0.42,1.72,0.26); scarfMesh.rotation.y=0.6;
+  scarfSegs=[];
+  [[0,0,0.18,0.36],[-0.14,0.04,0.52,0.32],[-0.3,0.02,0.86,0.28]].forEach(([x,y,z,w],i)=>{
+    const seg=ball(0.5,M.coral,x,y,z,w,0.075,0.72);
+    scarfMesh.add(seg); scarfSegs.push(seg);
+    if(i===2){
+      const tipS=ball(0.5,M.cream,x,y-0.01,z+0.26,w*0.92,0.07,0.22);
+      scarfMesh.add(tipS); scarfSegs.push(tipS);
+    }
+  });
+  const tail2=ball(0.5,M.coralDark,0.55,-0.04,0.42,0.26,0.07,0.66);
+  scarfMesh.add(tail2); scarfSegs.push(tail2);
+  heroBody.add(scarfMesh);
+
   heroBody.position.y=0.1;
   hero.add(heroBody);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(0.85,18),
@@ -1194,8 +1364,15 @@ function animate(){
   boardMesh.rotation.x=clamp((G.altVel||0)*0.045,-0.35,0.35);
   heroBody.rotation.z=clamp(-(G.latVel||0)*0.035,-0.32,0.32)+wob*0.6;
   heroBody.position.y=0.1+Math.sin(t*2.4)*0.045;
-  scarfMesh.rotation.x=0.25+Math.sin(t*7)*0.16+(G.boosting?0.35:0);
+  scarfMesh.rotation.x=0.18+Math.sin(t*7)*0.14+(G.boosting?0.4:clamp(G.speed/160,0,0.25));
+  scarfSegs.forEach((s,i)=>{ s.rotation.x=Math.sin(t*9-i*1.3)*0.16; });
   lanternFace.rotation.z=Math.sin(t*2.1)*0.1;
+  lanternFace.position.y=1.9+Math.sin(t*2.6)*0.08;
+  lanternFace.children.forEach(c=>{ if(c.name.indexOf('lanternWing')===0) c.rotation.z=(c.name.endsWith('-1')?-1:1)*(0.55+Math.sin(t*16)*0.35); });
+  armL.rotation.z=Math.sin(t*2.4)*0.09+clamp((G.latVel||0)*0.03,-0.3,0.3);
+  armR.rotation.z=-Math.sin(t*2.4)*0.09+clamp((G.latVel||0)*0.03,-0.3,0.3);
+  heroHead.rotation.z=clamp(-(G.latVel||0)*0.02,-0.18,0.18)+Math.sin(t*1.8)*0.03;
+  heroHead.rotation.y=clamp((G.latVel||0)*0.025,-0.3,0.3);
   hero.visible=!(G.invuln>0 && Math.floor(t*14)%2===0);
   const shadow=scene.getObjectByName("heroShadow");
   trackPoint(G.z,G.lat,-2.6,V3); shadow.position.copy(V3);
