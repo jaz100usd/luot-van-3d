@@ -110,6 +110,45 @@
   #panelStart .howto { margin-top:10px; padding:8px 16px; font-size:14px; line-height:1.5; }
   #panelStart .btn { margin-top:12px; padding:12px 38px; }
   .lvl .n { font-size:21px; }
+  /* ---- tay ảo (14/12/2026): chọn điều khiển + preview + hướng dẫn ---- */
+  .ctlRow { display:flex; gap:8px; margin-top:10px; align-items:center; font-weight:700;
+    font-size:15px; flex-wrap:wrap; justify-content:center; max-width:96vw; }
+  .ctlBtn { pointer-events:auto; padding:10px 16px; border-radius:20px; cursor:pointer;
+    border:2px solid rgba(255,255,255,.55); background:rgba(30,16,56,.6); color:#fff;
+    font-size:15px; font-weight:800; min-height:44px; }
+  .ctlBtn.sel { background:#ffd94d; color:#4a2c00; border-color:#ffd94d; }
+  #btnHelp { pointer-events:auto; margin-top:6px; margin-left:auto; display:block;
+    width:42px; height:42px; border-radius:50%; border:2px solid rgba(255,255,255,.5);
+    background:rgba(30,16,50,.5); color:#fff; font-size:19px; font-weight:900; cursor:pointer; }
+  #handPreview { position:fixed; left:14px; bottom:64px; z-index:12; width:168px; height:126px;
+    border-radius:16px; overflow:hidden; border:3px solid rgba(255,217,77,.8);
+    box-shadow:0 8px 24px rgba(0,0,0,.5); background:linear-gradient(160deg,#3a1c5e,#7a3a6e); }
+  #handPreview video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    transform:scaleX(-1); }
+  #handCanvas { position:absolute; inset:0; width:100%; height:100%; }
+  #btnRecalib { position:fixed; left:14px; bottom:196px; z-index:12; padding:5px 12px;
+    border-radius:14px; border:2px solid rgba(255,255,255,.5); background:rgba(30,16,50,.65);
+    color:#fff; font-size:13px; font-weight:800; cursor:pointer; pointer-events:auto; }
+  #handMsg { position:fixed; z-index:13; top:56px; left:50%; transform:translateX(-50%);
+    background:rgba(24,12,46,.78); color:#ffe9b0; border:2px solid rgba(255,217,77,.7);
+    border-radius:20px; padding:8px 18px; font-size:16px; font-weight:800; text-align:center;
+    max-width:92vw; pointer-events:none; }
+  #btnCam { position:fixed; z-index:13; top:104px; left:50%; transform:translateX(-50%);
+    padding:12px 26px; border-radius:22px; border:none; cursor:pointer; pointer-events:auto;
+    background:linear-gradient(180deg,#ffd94d,#f5a623); color:#4a2c00;
+    font-size:18px; font-weight:900; box-shadow:0 5px 0 #b97f06, 0 10px 22px rgba(0,0,0,.45); }
+  #caption { position:fixed; z-index:14; left:50%; transform:translateX(-50%); bottom:210px;
+    max-width:92vw; text-align:center; font-size:clamp(24px,6vw,40px); font-weight:900;
+    color:#fff; text-shadow:0 3px 0 rgba(120,60,0,.9), 0 8px 24px rgba(0,0,0,.75);
+    pointer-events:none; white-space:pre-line; }
+  #panelGuide { z-index:30; }
+  #panelGuide .howto { text-align:left; font-size:17px; line-height:1.75; }
+  @media (max-width:760px){
+    #handPreview { width:118px; height:88px; bottom:60px; left:10px; }
+    #btnRecalib { left:10px; bottom:154px; font-size:12px; }
+    .ctlBtn { font-size:13.5px; padding:9px 12px; }
+    #handMsg { font-size:14px; top:50px; }
+  }
 </style>
 </head>
 <body>
@@ -126,7 +165,16 @@
   <div id="hudHearts">❤️❤️❤️</div>
   <div id="hudLevel">Màn 1 · Phố Đèn Sớm</div>
   <button id="btnMute" title="Âm thanh">🔊</button>
+  <button id="btnHelp" title="Hướng dẫn điều khiển">?</button>
 </div>
+<div id="handPreview" class="hidden">
+  <video id="handVideo" playsinline muted></video>
+  <canvas id="handCanvas" width="336" height="252"></canvas>
+</div>
+<button id="btnRecalib" class="hidden">📏 Đo lại tay</button>
+<div id="handMsg" class="hidden"></div>
+<button id="btnCam" class="hidden">📷 Bật camera</button>
+<div id="caption" class="hidden"></div>
 <div class="hud" id="hudBoostWrap">
   <div class="label">⚡ TĂNG TỐC</div>
   <div id="hudBoostBar"><div id="hudBoost"></div></div>
@@ -143,20 +191,41 @@
   <div class="ageRow"><span>Độ tuổi:</span>
     <button class="ageBtn" id="ageKid">Dưới 18</button>
     <button class="ageBtn" id="ageAdult">Từ 18</button>
+    <span style="margin-left:10px">Giọng thoại:</span>
+    <button class="ageBtn" id="langVi">🇻🇳 VI</button>
+    <button class="ageBtn" id="langEn">🇬🇧 EN</button>
+  </div>
+  <div class="ctlRow"><span>Điều khiển:</span>
+    <button class="ctlBtn sel" id="ctlTouch">👆 Vuốt chạm</button>
+    <button class="ctlBtn" id="ctlHand1">✋ 1 tay lái</button>
+    <button class="ctlBtn" id="ctlHand2">🙌 2 tay như rối</button>
+    <button class="ctlBtn" id="btnHelpMenu" title="Hướng dẫn điều khiển">?</button>
   </div>
   <div class="howto">
     🖐️ <b>Kéo/vuốt</b> để lái trái–phải, lên–xuống · ⌨️ Phím mũi tên / WASD · 🖱️ Di chuột<br>
+    📷 <b>Tay ảo</b>: chọn ✋ 1 tay lái hoặc 🙌 2 tay như rối — tay bạn là cần lái!<br>
     Chui <b>vòng sáng</b> + nhặt <b>đèn lồng</b> ăn combo ×5 · tránh cột đèn và quái<br>
     Giữ <b>⚡</b> (hoặc Shift) để tăng tốc — điểm ×1,5 nhưng lái nặng tay hơn!
   </div>
   <button class="btn" id="btnPlay">▶ BAY NGAY</button>
-  <div class="brand">MokoStar Studio · bản 12 màn · tốc độ mới</div>
+  <div class="brand">MokoStar Studio · bản 12 màn · lái bằng tay ảo · giọng thoại tạo bằng AI (CIT Voice Studio)</div>
+</div>
+
+<div class="panel hidden" id="panelGuide">
+  <h1 id="guideTitle" style="font-size:clamp(28px,7vw,44px)">✋ 1 TAY LÁI</h1>
+  <div class="howto" id="guideBody"></div>
+  <button class="btn" id="btnGuideOk">▶ CHƠI LUÔN</button>
+  <div class="row">
+    <button class="btn small ghost" id="btnGuideRecalib">📏 Đo lại tay</button>
+  </div>
+  <div class="brand">Camera xử lý ngay trên máy của bạn — không gửi đi đâu cả.</div>
 </div>
 
 <div class="panel hidden" id="panelWin">
   <h1 id="winTitle">🎉 VỀ ĐÍCH!</h1>
   <div class="stars" id="winStars">★☆☆</div>
   <div class="bigscore" id="winScore">0</div>
+  <div id="winRecord" style="font-size:18px;font-weight:900;color:#ffd94d"></div>
   <p id="winNote"></p>
   <a class="btn gift" id="btnGift" href="https://www.tiktok.com/@inanh3ktieminliha" target="_blank" rel="noopener">🎁 MỞ QUÀ</a>
   <div class="row">
@@ -170,6 +239,7 @@
 <div class="panel hidden" id="panelLose">
   <h1 style="color:#ff8fa3;text-shadow:0 4px 0 #a81f3c,0 10px 28px rgba(0,0,0,.65)">💥 RƠI VÁN RỒI!</h1>
   <div class="bigscore" id="loseScore">0</div>
+  <div id="loseRecord" style="font-size:18px;font-weight:900;color:#ffd94d"></div>
   <div id="encourage"></div>
   <button class="btn" id="btnReplayLose">↻ CHƠI LẠI NGAY</button>
   <div class="row">
@@ -199,88 +269,43 @@ function mulberry32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0;
    tăng tốc giữ +40%. Khoảng cách sự kiện giãn theo tốc độ (pace) để
    nhịp quyết định vẫn ~1,5–3 giây. unlockStars = sao cần ở màn này
    để mở màn kế (màn đầu 1★ cho có đà, từ màn 3 là 2★ chuẩn nhà). */
-const BUILD_ID = "luot-van-3d-2026-12-14-phaseA-12levels-world1";
+const BUILD_ID = "luot-van-3d-2026-12-14-phaseA-12levels-world1-tayao1";
 console.log("[Lướt Ván 3D] BUILD_ID =", BUILD_ID);
 const ZONES = ["Phố Đèn Sớm","Chợ Mây","Sông Mây Hoàng Hôn","Tháp Trăng"];
 const LEVELS = [
   /* Khu 1 — Phố Đèn Sớm (hoàng hôn ấm) */
-  { name:"Phố Đèn Sớm", zone:0, len:900,  v0:18,   v1:23,   target:900,  lat:4.4, obsGap:[56,76],  monsters:[], wind:0,   ring:0.58, moveObs:0,    unlockStars:1,
+  { name:"Phố Đèn Sớm", zone:0, len:900,  v0:18,   v1:23,   target:900,  lat:4.4, obsGap:[44,59],  monsters:[], wind:0,   ring:0.58, moveObs:0,    unlockStars:1,
     sky:[0x7a68b8,0xffbe82], fog:0xe8a87e, roof:0xb5502f, tower:0xf3e2c8, cloud:0xfff0e2, starOp:0.06 },
-  { name:"Hẻm Đèn Giấy", zone:0, len:1000, v0:19.5, v1:24.5, target:1000, lat:4.3, obsGap:[58,78],  monsters:[], wind:0,   ring:0.60, moveObs:0,    unlockStars:1,
+  { name:"Hẻm Đèn Giấy", zone:0, len:1000, v0:19.5, v1:24.5, target:1000, lat:4.3, obsGap:[45,61],  monsters:[], wind:0,   ring:0.60, moveObs:0,    unlockStars:1,
     sky:[0x8a76c2,0xffcf9e], fog:0xe8b294, roof:0xa84a30, tower:0xf0dcbc, cloud:0xffe8d8, starOp:0.08 },
-  { name:"Cầu Đèn Hoa", zone:0, len:1120, v0:20.5, v1:25.5, target:1100, lat:4.2, obsGap:[60,80],  monsters:["chaser"], wind:0, ring:0.60, moveObs:0.15, unlockStars:2,
+  { name:"Cầu Đèn Hoa", zone:0, len:1120, v0:20.5, v1:25.5, target:1100, lat:4.2, obsGap:[47,62],  monsters:["chaser"], wind:0, ring:0.60, moveObs:0.15, unlockStars:2,
     sky:[0x7d6ab8,0xffc294], fog:0xe2a68e, roof:0xb04a34, tower:0xeed8ba, cloud:0xffe0d2, starOp:0.12 },
   /* Khu 2 — Chợ Mây (chạng vạng hồng tím) */
-  { name:"Chợ Mây", zone:1, len:1250, v0:22.5, v1:27.5, target:1200, lat:4.2, obsGap:[64,86],  monsters:["chaser","ambusher"], wind:0, ring:0.60, moveObs:0.35, unlockStars:2,
+  { name:"Chợ Mây", zone:1, len:1250, v0:22.5, v1:27.5, target:1200, lat:4.2, obsGap:[50,67],  monsters:["chaser","ambusher"], wind:0, ring:0.60, moveObs:0.35, unlockStars:2,
     sky:[0x2f9be8,0xbfe8ff], fog:0x8fcbe8, roof:0xc25a35, tower:0xf7ead0, cloud:0xffffff, starOp:0.0 },
-  { name:"Phiên Chợ Nổi", zone:1, len:1380, v0:23.5, v1:28.5, target:1300, lat:4.1, obsGap:[66,88],  monsters:["chaser","ambusher","chaser"], wind:0.5, ring:0.62, moveObs:0.45, unlockStars:2,
+  { name:"Phiên Chợ Nổi", zone:1, len:1380, v0:23.5, v1:28.5, target:1300, lat:4.1, obsGap:[51,69],  monsters:["chaser","ambusher","chaser"], wind:0.5, ring:0.62, moveObs:0.45, unlockStars:2,
     sky:[0x35a5e8,0xc4ecff], fog:0xa8dcf2, roof:0xb85432, tower:0xf5e6c8, cloud:0xf4fbff, starOp:0.0 },
-  { name:"Gác Chuông Mây", zone:1, len:1500, v0:24.5, v1:29.5, target:1400, lat:4.0, obsGap:[68,90],  monsters:["ambusher","flanker","chaser"], wind:0.7, ring:0.62, moveObs:0.5, unlockStars:2,
+  { name:"Gác Chuông Mây", zone:1, len:1500, v0:24.5, v1:29.5, target:1400, lat:4.0, obsGap:[53,70],  monsters:["ambusher","flanker","chaser"], wind:0.7, ring:0.62, moveObs:0.5, unlockStars:2,
     sky:[0x2c8fd8,0xaedcff], fog:0x94cbe8, roof:0xac4e30, tower:0xf2e0c2, cloud:0xeaf6ff, starOp:0.02 },
   /* Khu 3 — Sông Mây Hoàng Hôn (khu MỚI: xanh sông + cam hoàng hôn) */
-  { name:"Sông Mây Hoàng Hôn", zone:2, len:1500, v0:26,   v1:31,   target:1450, lat:4.1, obsGap:[72,96],  monsters:["flanker","chaser","ambusher"], wind:0.8, ring:0.64, moveObs:0.5, unlockStars:2,
+  { name:"Sông Mây Hoàng Hôn", zone:2, len:1500, v0:26,   v1:31,   target:1450, lat:4.1, obsGap:[56,75],  monsters:["flanker","chaser","ambusher"], wind:0.8, ring:0.64, moveObs:0.5, unlockStars:2,
     sky:[0x5a3a8c,0xff8a4d], fog:0xc97a6a, roof:0xa8432c, tower:0xf0dcc0, cloud:0xffdcc8, starOp:0.22 },
-  { name:"Bến Đèn Sông Mây", zone:2, len:1640, v0:27,   v1:32.5, target:1550, lat:4.0, obsGap:[74,98],  monsters:["flanker","shy","chaser","ambusher"], wind:1.0, ring:0.65, moveObs:0.55, unlockStars:2,
+  { name:"Bến Đèn Sông Mây", zone:2, len:1640, v0:27,   v1:32.5, target:1550, lat:4.0, obsGap:[58,76],  monsters:["flanker","shy","chaser","ambusher"], wind:1.0, ring:0.65, moveObs:0.55, unlockStars:2,
     sky:[0x4e3482,0xf67c42], fog:0xbc6e62, roof:0x9e3e2c, tower:0xeed6ba, cloud:0xffd2bc, starOp:0.28 },
-  { name:"Thác Mây Đỏ", zone:2, len:1760, v0:28.5, v1:34,   target:1650, lat:3.9, obsGap:[76,100], monsters:["shy","flanker","ambusher","chaser"], wind:1.2, ring:0.66, moveObs:0.6, unlockStars:2,
+  { name:"Thác Mây Đỏ", zone:2, len:1760, v0:28.5, v1:34,   target:1650, lat:3.9, obsGap:[59,78], monsters:["shy","flanker","ambusher","chaser"], wind:1.2, ring:0.66, moveObs:0.6, unlockStars:2,
     sky:[0x422c72,0xe86a3c], fog:0xae625c, roof:0x94382c, tower:0xeacfb2, cloud:0xf8c8b4, starOp:0.36 },
   /* Khu 4 — Tháp Trăng (đêm trăng) */
-  { name:"Tháp Trăng", zone:3, len:1900, v0:30,   v1:35.5, target:1750, lat:3.8, obsGap:[80,106], monsters:["chaser","ambusher","flanker","shy"], wind:1.3, ring:0.66, moveObs:0.6, unlockStars:2,
+  { name:"Tháp Trăng", zone:3, len:1900, v0:30,   v1:35.5, target:1750, lat:3.8, obsGap:[62,83], monsters:["chaser","ambusher","flanker","shy"], wind:1.3, ring:0.66, moveObs:0.6, unlockStars:2,
     sky:[0x0d1440,0x2c3a7a], fog:0x232c58, roof:0x33507a, tower:0xe8ddc8, cloud:0xaebbe0, starOp:0.95 },
-  { name:"Cung Trăng Treo", zone:3, len:2040, v0:31.5, v1:37.5, target:1850, lat:3.7, obsGap:[84,110], monsters:["ambusher","flanker","chaser","shy","ambusher"], wind:1.5, ring:0.68, moveObs:0.65, unlockStars:2,
+  { name:"Cung Trăng Treo", zone:3, len:2040, v0:31.5, v1:37.5, target:1850, lat:3.7, obsGap:[66,86], monsters:["ambusher","flanker","chaser","shy","ambusher"], wind:1.5, ring:0.68, moveObs:0.65, unlockStars:2,
     sky:[0x0a1038,0x27336e], fog:0x1e2850, roof:0x2e4872, tower:0xe2d6c2, cloud:0xa2b0d8, starOp:0.98 },
-  { name:"Đỉnh Tháp Trăng", zone:3, len:2240, v0:33.5, v1:40,   target:2000, lat:3.6, obsGap:[88,116], monsters:["chaser","flanker","ambusher","shy","chaser"], wind:1.8, ring:0.68, moveObs:0.7, unlockStars:2,
+  { name:"Đỉnh Tháp Trăng", zone:3, len:2240, v0:33.5, v1:40,   target:2000, lat:3.6, obsGap:[69,90], monsters:["chaser","flanker","ambusher","shy","chaser"], wind:1.8, ring:0.68, moveObs:0.7, unlockStars:2,
     sky:[0x070c30,0x222c62], fog:0x1a2248, roof:0x2a4268, tower:0xdccfba, cloud:0x96a4d0, starOp:1.0 },
 ];
 const ALT_MIN=0, ALT_MAX=3.4;
 
 /* ---------- thoại bạn đồng hành (đèn lồng biết nói) ---------- */
-const BANTER = {
-  kid:{
-    start:["Trời sắp tối rồi, lái cho khéo, đèn nhà mình không chờ ai đâu!",
-           "Ván này mình lái chung nhé, bạn lái, mình… cổ vũ!"],
-    combo:["Bay như này mới gọi là bay chứ! Giữ tay chắc vào nhé!",
-           "Combo cao rồi đó, đừng nhìn mình, nhìn đường kìa!"],
-    ring:["Chui vòng đẹp như tranh! Thêm cái nữa đi!",
-          "Vòng sáng đó sinh ra là để bạn chui qua mà!"],
-    hit:["Ui da! Cột đèn nó đứng đó từ nãy mà… thôi, thua keo này bày keo khác!",
-         "Đau một chút thôi, ván mình còn bay tốt chán!"],
-    monster:["Nó dí tới nơi rồi kìa, tăng tốc hay là làm mồi đây?",
-             "Quái sau lưng! Lái lắt léo lên bạn ơi!"],
-    boost:["Nhanh nữa! Gió này mát quá trời!",
-           "Tăng tốc rồi, mắt nhìn xa ra nhé!"],
-    near:["Sắp tới đích rồi, đừng buông tay lúc này!",
-          "Đích ngay trước mặt, bay một mạch luôn!"],
-    win:["Về đích rồi! Mở quà đi, công bạn lái, quà mình giữ hộ nãy giờ!"],
-    lose:["Không sao, gió ngược thì mình bay chậm lại chút.",
-          "Có công mài ván, có ngày bay xa.",
-          "Ván ngã ở đâu, mình đứng dậy lái tiếp ở đó.",
-          "Thua một ván thôi mà, trời còn chưa tối hẳn đâu!",
-          "Mình tin bạn, ván sau mình bay xa hơn ván này!"],
-  },
-  adult:{
-    start:["Trời sắp tối rồi, lái cho khéo — tan ca rồi thì bay cho đã!",
-           "Ván này mình lái chung: bạn cầm lái, mình lo phần cà khịa."],
-    combo:["Combo này mà là lương tháng thì ngon biết mấy!",
-           "Bay mượt như này, sếp thấy là thăng chức luôn!"],
-    ring:["Chui vòng gọn như chốt deadline trước hạn!",
-          "Đẹp! Cái vòng đó không có cửa với bạn."],
-    hit:["Ui da! Cột đèn đứng đó từ nãy… thôi, thua keo này bày keo khác!",
-         "Va một cái cho tỉnh ngủ, lái tiếp nào!"],
-    monster:["Nó dí sát rồi, tăng tốc hay để nó trừ lương đây?",
-             "Quái sau lưng kìa — chạy deadline còn thoát được, con này tuổi gì!"],
-    boost:["Tăng tốc! Cảm giác như vừa nhận lương vậy!",
-           "Nhanh nữa, cơm áo còn chờ ở đích kìa!"],
-    near:["Sắp về đích rồi, đừng buông tay phút cuối!",
-          "Đích ngay trước mặt, chốt sổ ván này luôn!"],
-    win:["Về đích! Mở quà đi — công bạn lái, quà mình giữ hộ nãy giờ!"],
-    lose:["Deadline còn dí được, con quái này tuổi gì. Ván nữa không?",
-          "Có công mài ván, có ngày bay xa. Nghỉ một nhịp rồi lái tiếp.",
-          "Thua ván này thôi, mai mình bay lại, đời còn dài.",
-          "Gió ngược thì bay chậm lại chút, không ai bắt mình về đích hôm nay cả.",
-          "Mình tin bạn — ván sau mình bay xa hơn, hứa luôn!"],
-  }
-};
+const BANTER = {"en": {"adult": {"boost": ["Boost! Feels like payday!"], "combo": ["If only this combo were my monthly salary!", "Fly this smooth at work and you get promoted!"], "greedy": ["That lantern tempted you! So close, does that not sting?", "Lanterns are tempting like year-end bonuses. Grab smarter next time!"], "hit": ["Ouch! That post was there all along... lose this round, win the next!", "One bump to wake you up, keep flying!"], "idle": ["Hey, where did you go? I am about to become a decoration!", "Waiting so long I counted the clouds three times!"], "jump": ["Soaring up, leaving deadlines on the ground!", "Great jump! Even the clouds move aside for you!"], "lose": ["Deadlines chase you daily, this monster is nothing. One more run?", "Practice the board, and one day you fly far. Breathe, then fly again.", "Just one lost run. Tomorrow we fly again, life is long.", "When the wind pushes back, slow down a little. Nobody says finish today.", "I believe in you. Next run we fly farther, I promise!"], "monster": ["It is right behind us! Boost, or let it dock your pay?"], "near": ["Almost at the finish, do not let go at the last minute!"], "nearFinish": ["The finish was right there! Tripping at your own doorstep!", "Just a tiny bit more! Run it back and take revenge!"], "nearMiss": ["Almost kissed that lamp post! My heart dropped like a month-end bill!", "Was that skill or pure luck? I held my breath for you!", "Through by a hair! Use that skill on your deadlines!"], "ring": ["Through the ring like closing a deadline early!", "Beautiful! That ring never stood a chance."], "start": ["Sky is getting dark, steer well. Work is done, now we fly!", "We fly together: you steer, I handle the teasing."], "win": ["We made it! Open your gift, you flew, I kept it safe!", "Run complete! Your gift is waiting, open it while it is hot!"]}, "kid": {"boost": ["Faster! This wind feels amazing!"], "combo": ["Now that is flying! Hold on tight!", "Big combo! Eyes on the road, not on me!"], "greedy": ["That lantern tempted you, did it not? So close to making it!", "Greedy for lanterns, huh? Grab them smarter next time, I believe in you!"], "hit": ["Ouch! That lamp post was there all along... next try, we fly better!", "Just a little bump, our board still flies great!"], "idle": ["Hey, where did you go? The board is waiting and the sky is getting dark!", "I have been standing here forever, the lantern is about to go out..."], "jump": ["Soaring to the sky! Even the lanterns look up!", "Beautiful jump, the clouds are clapping!"], "lose": ["It is okay, when the wind pushes back, we fly a little slower.", "Practice the board, and one day you will fly far.", "Where the board falls, that is where we stand up and fly again.", "Just one lost run, the sky is not even dark yet!", "I believe in you, next run we fly even farther!"], "monster": ["It is right behind us! Boost, or become a snack?"], "near": ["Almost there, do not let go now!"], "nearFinish": ["Oh no, the finish was right there! So frustrating, run it back!", "Just a tiny bit more to the finish! Next run, we make it!"], "nearMiss": ["You almost kissed that lamp post! My heart jumped out!", "That dodge was so close! A little wider next time, please!", "Whoa, through by a hair! Are you trying to scare me?"], "ring": ["Through the ring like a picture! One more!", "That glowing ring was made for you!"], "start": ["The sky is getting dark, steer carefully, our lantern waits for no one!", "We fly this board together: you steer, I cheer!"], "win": ["We made it! Open your gift, you flew, I kept it safe!", "Finish line! Your gift is waiting, open it quick!"]}}, "vi": {"adult": {"boost": ["Tăng tốc! Cảm giác như vừa nhận lương vậy!"], "combo": ["Combo này mà là lương tháng thì ngon biết mấy!", "Bay mượt như này, sếp thấy là thăng chức luôn!"], "greedy": ["Tham đèn lồng chi cho khổ! Suýt nữa là qua rồi đó, tức không?", "Cái đèn đó cám dỗ như lương thưởng cuối năm vậy. Lần sau ăn khéo hơn nhé!"], "hit": ["Ui da! Cột đèn đứng đó từ nãy... thôi, thua keo này bày keo khác!", "Va một cái cho tỉnh ngủ, lái tiếp nào!"], "idle": ["Ơ, bạn đâu rồi? Ván chờ nãy giờ, mình sắp thành đèn trang trí rồi!", "Đứng chờ lâu quá, mình đếm mây được ba vòng rồi đó!"], "jump": ["Bay vút lên, bỏ lại deadline dưới mặt đất luôn!", "Nhảy đẹp! Mây cũng phải né đường cho bạn!"], "lose": ["Deadline còn dí được, con quái này tuổi gì. Ván nữa không?", "Có công mài ván, có ngày bay xa. Nghỉ một nhịp rồi lái tiếp.", "Thua ván này thôi, mai mình bay lại, đời còn dài.", "Gió ngược thì bay chậm lại chút, không ai bắt mình về đích hôm nay cả.", "Mình tin bạn, ván sau mình bay xa hơn, hứa luôn!"], "monster": ["Nó dí sát rồi, tăng tốc hay để nó trừ lương đây?"], "near": ["Sắp về đích rồi, đừng buông tay phút cuối!"], "nearFinish": ["Đích ngay trước mắt mà ngã! Cái này gọi là về nhà còn vấp bậc thềm đó!", "Còn chút xíu nữa thôi! Chơi lại ngay, gỡ ván này cho mình!"], "nearMiss": ["Suýt hôn cột đèn! Tim mình rớt xuống tận... cuối tháng luôn rồi!", "Né sát vậy là lái lụa hay liều mạng đây? Mình thót tim giùm bạn đó!", "Lách qua trong gang tấc! Kỹ năng này mà áp vào chạy deadline thì ngon!"], "ring": ["Chui vòng gọn như chốt deadline trước hạn!", "Đẹp! Cái vòng đó không có cửa với bạn."], "start": ["Trời sắp tối rồi, lái cho khéo, tan ca rồi thì bay cho đã!", "Ván này mình lái chung: bạn cầm lái, mình lo phần cà khịa."], "win": ["Về đích! Mở quà đi, công bạn lái, quà mình giữ hộ nãy giờ!", "Chốt sổ ván này! Quà đang chờ, mở ngay cho nóng!"]}, "kid": {"boost": ["Nhanh nữa! Gió này mát quá trời!"], "combo": ["Bay như này mới gọi là bay chứ! Giữ tay chắc vào nhé!", "Combo cao rồi đó, đừng nhìn mình, nhìn đường kìa!"], "greedy": ["Tham cái đèn lồng đó chi cho khổ! Suýt nữa là qua rồi đó...", "Đèn lồng cám dỗ ghê chưa? Lần sau ăn khéo hơn nhé, mình tin bạn!"], "hit": ["Ui da! Cột đèn nó đứng đó từ nãy mà... thôi, thua keo này bày keo khác!", "Đau một chút thôi, ván mình còn bay tốt chán!"], "idle": ["Ơ, bạn đâu rồi? Ván đang chờ, trời sắp tối rồi kìa!", "Mình đứng đây nãy giờ, đèn sắp tắt mà chưa ai lái..."], "jump": ["Bay vút lên trời luôn! Đèn lồng cũng phải ngước nhìn!", "Nhảy đẹp quá, mây cũng vỗ tay kìa!"], "lose": ["Không sao, gió ngược thì mình bay chậm lại chút.", "Có công mài ván, có ngày bay xa.", "Ván ngã ở đâu, mình đứng dậy lái tiếp ở đó.", "Thua một ván thôi mà, trời còn chưa tối hẳn đâu!", "Mình tin bạn, ván sau mình bay xa hơn ván này!"], "monster": ["Nó dí tới nơi rồi kìa, tăng tốc hay là làm mồi đây?"], "near": ["Sắp tới đích rồi, đừng buông tay lúc này!"], "nearFinish": ["Trời ơi, đích ngay trước mắt mà ngã! Tức chưa, chơi lại gỡ ngay!", "Còn một đoạn ngắn nữa thôi là về đích! Ván sau mình qua luôn nhé!"], "nearMiss": ["Suýt nữa thì hôn cột đèn rồi! Tim mình nhảy ra ngoài luôn!", "Né sát vậy mới gọi là lái chứ! Lần sau xa ra chút cho mình đỡ thót tim!", "Uầy, lách qua trong gang tấc! Bạn cố tình làm mình hồi hộp đúng không?"], "ring": ["Chui vòng đẹp như tranh! Thêm cái nữa đi!", "Vòng sáng đó sinh ra là để bạn chui qua mà!"], "start": ["Trời sắp tối rồi, lái cho khéo, đèn nhà mình không chờ ai đâu!", "Ván này mình lái chung nhé, bạn lái, mình cổ vũ!"], "win": ["Về đích rồi! Mở quà đi, công bạn lái, quà mình giữ hộ nãy giờ!", "Về đích rồi! Quà đang chờ, mở ngay kẻo nguội!"]}}};
 
 /* ---------- three.js ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -1156,11 +1181,11 @@ function makeMonster(type){
   g.visible=false; scene.add(g); return g;
 }
 const ringPool=Array.from({length:26},makeRing);
-const lanternPool=Array.from({length:150},makeLanternPickup);
+const lanternPool=Array.from({length:240},makeLanternPickup);
 const obstaclePool=[];
-for(let i=0;i<14;i++) obstaclePool.push({kind:"pillar",mesh:makeObstacle("pillar")});
-for(let i=0;i<12;i++) obstaclePool.push({kind:"roof",mesh:makeObstacle("roof")});
-for(let i=0;i<12;i++) obstaclePool.push({kind:"wire",mesh:makeObstacle("wire")});
+for(let i=0;i<26;i++) obstaclePool.push({kind:"pillar",mesh:makeObstacle("pillar")});
+for(let i=0;i<20;i++) obstaclePool.push({kind:"roof",mesh:makeObstacle("roof")});
+for(let i=0;i<20;i++) obstaclePool.push({kind:"wire",mesh:makeObstacle("wire")});
 const monsterPool=[];
 for(const t of ["chaser","ambusher","flanker","shy"])
   for(let i=0;i<3;i++) monsterPool.push({type:t,mesh:makeMonster(t)});
@@ -1168,6 +1193,7 @@ for(const t of ["chaser","ambusher","flanker","shy"])
 /* ---------- âm thanh tổng hợp WebAudio ---------- */
 let audioCtx=null, muted=false;
 function ensureAudio(){
+  audioUnlocked=true; loadVoiceData(); lastInteractAt=performance.now();
   if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
   if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
 }
@@ -1195,17 +1221,18 @@ const G={
   state:"menu", level:0, z:0, lat:0, alt:1.4, targetLat:0, targetAlt:1.4,
   speed:0, score:0, combo:0, hearts:3, heartsLost:0, boost:40, boosting:false,
   invuln:0, wobble:0, time:0, nearSaid:false, comboSaidAt:0, fps:0,
-  rings:[], lanterns:[], obstacles:[], monsters:[], age:"kid",
+  rings:[], lanterns:[], obstacles:[], monsters:[], age:"kid", lang:"vi", lastPickupAt:-99,
 };
 /* lưu tiến trình: bản cũ 3 màn -> đệm thành 12 màn, giữ nguyên sao/kỷ lục/tuổi */
-let save={ v:2, stars:Array(LEVELS.length).fill(0), best:Array(LEVELS.length).fill(0), age:"kid" };
+let save={ v:2, stars:Array(LEVELS.length).fill(0), best:Array(LEVELS.length).fill(0), age:"kid", lang:"vi" };
 try{ const s=JSON.parse(localStorage.getItem("luotVan3d")||"null");
   if(s){ for(let i=0;i<LEVELS.length;i++){
       save.stars[i]=clamp(Math.floor(+((s.stars||[])[i])||0),0,3);
       save.best[i]=Math.max(0,Math.floor(+((s.best||[])[i])||0)); }
     save.age=s.age; } }catch(e){}
 G.age = save.age==="adult" ? "adult" : "kid";
-function persist(){ save.age=G.age; save.v=2;
+G.lang = save.lang==="en" ? "en" : "vi";
+function persist(){ save.age=G.age; save.lang=G.lang; save.v=2;
   try{ localStorage.setItem("luotVan3d", JSON.stringify(save)); }catch(e){} }
 function unlocked(i){ return i===0 || save.stars[i-1]>=LEVELS[i-1].unlockStars; }
 function comboMult(){ return Math.min(5, 1+Math.floor(G.combo/4)); }
@@ -1388,25 +1415,59 @@ function buildLevel(idx){
                    roof:obstaclePool.filter(o=>o.kind==="roof"),
                    wire:obstaclePool.filter(o=>o.kind==="wire")};
   const pace=((L.v0+L.v1)/2)/20; /* giãn khoảng cách theo tốc độ: nhịp quyết định không đổi */
+  /* 14/12 thầy lệnh: vật cản nhiều + khó hơn một chút (obsGap đã thu ~22%).
+     Chế độ tay ảo phản ứng chậm hơn vuốt một nhịp nên giãn khoảng cách +15%
+     và giảm nửa tỉ lệ vật cản đôi — khó hơn bản cũ nhưng vẫn chơi nổi bằng tay. */
+  const handMode=(typeof controlMode!=="undefined" && controlMode!=="touch");
+  const gapMul=handMode?1.15:1;
+  const pairChance=idx>=3?(handMode?0.12:0.25):0;
+  function placeObstacle(z,kind,latForce,still){
+    if(oi[kind]>=obsByKind[kind].length) return null;
+    const mesh=obsByKind[kind][oi[kind]++].mesh;
+    let lat, alt, halfLat, altLo, altHi;
+    if(kind==="pillar"){ lat=(rnd()*2-1)*(L.lat-1.2); alt=0; halfLat=0.85; altLo=-1; altHi=4.6; }
+    else if(kind==="roof"){ lat=(rnd()*2-1)*(L.lat-1.9); alt=2.55; halfLat=1.8; altLo=1.75; altHi=3.6; }
+    else { lat=(rnd()*2-1)*(L.lat-2.3); alt=2.1; halfLat=2.35; altLo=1.55; altHi=2.75; }
+    if(latForce!==undefined) lat=clamp(latForce,-(L.lat-0.6),L.lat-0.6);
+    trackPoint(z,lat,alt,V3); mesh.position.copy(V3);
+    mesh.rotation.y=Math.atan2(cx(z+4)-cx(z-4),-8)+Math.PI;
+    const o={z,lat,alt,halfLat,altLo,altHi,mesh,kind,hitDone:false,passed:false,
+      moveAmp:(!still && rnd()<L.moveObs)?1.1:0, movePhase:rnd()*6.28, baseLat:lat};
+    G.obstacles.push(o);
+    /* den long cam do: vet 3 den luot sat mep vat can — tham la de va, an kheo la combo day */
+    if(rnd()<0.5){
+      const side=lat>0?-1:1;
+      const baitLat=clamp(lat+side*(halfLat+0.85),-L.lat,L.lat);
+      const baitAlt=kind==="pillar"?(0.8+rnd()*1.6):clamp((altLo+altHi)/2-0.9,0.4,3.1);
+      for(let bi=-1;bi<=1;bi++){
+        if(li>=lanternPool.length) break;
+        const bz=z+bi*5.5*pace, blat=clamp(baitLat+bi*0.35*side,-L.lat,L.lat);
+        const bm=lanternPool[li++];
+        trackPoint(bz,blat,baitAlt,V3); bm.position.copy(V3);
+        G.lanterns.push({z:bz,lat:blat,alt:baitAlt,mesh:bm,done:false,bait:true});
+      }
+    }
+    return o;
+  }
   let z=55*pace, guard=0, nextObsZ=(95+rnd()*30)*pace;
-  while(z<L.len-45 && guard++<400){
+  while(z<L.len-45 && guard++<600){
     if(z>=nextObsZ){
       /* chướng ngại theo lịch cố định (obsGap) — bảo đảm nhịp quyết định */
       const kinds=["pillar","roof","wire"];
       const kind=kinds[Math.floor(rnd()*3)];
-      if(oi[kind]<obsByKind[kind].length){
-        const mesh=obsByKind[kind][oi[kind]++].mesh;
-        let lat, alt, halfLat, altLo, altHi;
-        if(kind==="pillar"){ lat=(rnd()*2-1)*(L.lat-1.2); alt=0; halfLat=0.85; altLo=-1; altHi=4.6; }
-        else if(kind==="roof"){ lat=(rnd()*2-1)*(L.lat-1.9); alt=2.55; halfLat=1.8; altLo=1.75; altHi=3.6; }
-        else { lat=(rnd()*2-1)*(L.lat-2.3); alt=2.1; halfLat=2.35; altLo=1.55; altHi=2.75; }
-        trackPoint(z,lat,alt,V3); mesh.position.copy(V3);
-        mesh.rotation.y=Math.atan2(cx(z+4)-cx(z-4),-8)+Math.PI;
-        G.obstacles.push({z,lat,alt,halfLat,altLo,altHi,mesh,kind,hitDone:false,
-          moveAmp:(rnd()<L.moveObs)?1.1:0, movePhase:rnd()*6.28, baseLat:lat});
+      const first=placeObstacle(z,kind);
+      /* vật cản ĐÔI (màn 4+): cái thứ hai lệch phía, luôn chừa đường né khả thi —
+         hai cột thì cách nhau >=3,2 (lối giữa rộng), mái/dây thì bay thấp là qua */
+      if(first && rnd()<pairChance){
+        let kind2=kinds[Math.floor(rnd()*3)];
+        if(kind==="pillar" && kind2==="pillar" && Math.abs(first.lat)<1.5) kind2="wire";
+        const lat2=(kind2==="pillar")
+          ? -(first.lat>=0?1:-1)*(2.3+rnd()*0.7)
+          : clamp(-first.lat+(rnd()*2-1)*0.8,-(L.lat-1.6),L.lat-1.6);
+        placeObstacle(z,kind2,lat2,true); /* cái đôi đứng yên: lối né không bị khép bất ngờ */
       }
-      nextObsZ=z+L.obsGap[0]+rnd()*(L.obsGap[1]-L.obsGap[0]);
-      z+=(26+rnd()*12)*pace;
+      nextObsZ=z+(L.obsGap[0]+rnd()*(L.obsGap[1]-L.obsGap[0]))*gapMul;
+      z+=(17+rnd()*8)*pace; /* bước ngắn: chèn vòng/đèn giữa các vật cản dày hơn */
       continue;
     }
     const roll=rnd();
@@ -1448,14 +1509,64 @@ function buildLevel(idx){
 
 /* ---------- thoại + thông báo ---------- */
 let banterTimer=null;
-function say(event){
-  const pool=BANTER[G.age][event]; if(!pool||!pool.length) return;
-  const line=pool[Math.floor(Math.random()*pool.length)];
-  $("banterText").textContent=line;
+/* --- thoai ca khia co GIONG (14/12): VI Ngoc Huyen + EN, kho theo tuoi,
+   hang doi ngan khong chong tieng, uu tien su kien quan trong, ton trong nut tat tieng --- */
+let voiceData=null, voiceLoading=false, voiceQueue=[], voiceNow=null, audioUnlocked=false;
+const lastLineIdx={}, lastSayAt={};
+window.__voiceLog=[];
+const SAY_PRIORITY={win:3,lose:3,greedy:3,nearFinish:3,hit:2,start:2,near:2};
+const SAY_COOLDOWN={nearMiss:6000,jump:8000,ring:4500,combo:5000,monster:8000,boost:9000,idle:30000};
+function loadVoiceData(){
+  if(voiceData||voiceLoading) return; voiceLoading=true;
+  const sc=document.createElement("script");
+  sc.src="voice-data.js";
+  sc.onload=()=>{ voiceData=window.__voiceData||null; };
+  sc.onerror=()=>{ voiceLoading=false; };
+  document.head.appendChild(sc);
+}
+function playNextVoice(){
+  if(voiceNow||!voiceQueue.length) return;
+  const key=voiceQueue.shift();
+  if(muted||document.hidden||!voiceData||!voiceData[key]){ playNextVoice(); return; }
+  const a=new Audio(voiceData[key]); a.volume=0.95; voiceNow=a;
+  window.__voiceLog.push(key);
+  const done=()=>{ if(voiceNow===a) voiceNow=null; playNextVoice(); };
+  a.onended=done; a.onerror=done;
+  a.play().catch(done);
+}
+function speak(key,priority){
+  if(muted||document.hidden||!audioUnlocked) return;
+  if(!voiceData){ loadVoiceData(); return; }
+  if(!voiceData[key]) return;
+  if(voiceNow&&priority<2) return;            /* dang noi thi cau phu bo qua */
+  if(priority>=3){ voiceQueue.length=0;       /* cau quan trong cat ngang cau dang noi */
+    if(voiceNow){ try{voiceNow.pause();}catch(e){} voiceNow=null; } }
+  if(voiceQueue.length<2) voiceQueue.push(key);
+  playNextVoice();
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ voiceQueue.length=0;
+    if(voiceNow){ try{voiceNow.pause();}catch(e){} voiceNow=null; } }
+});
+function sayLine(event,idx){
+  const pool=BANTER[G.lang][G.age][event]; if(!pool||!pool.length) return;
+  idx=((idx%pool.length)+pool.length)%pool.length;
+  lastLineIdx[event]=idx;
+  $("banterText").textContent=pool[idx];
   $("banter").style.opacity=1;
   clearTimeout(banterTimer);
-  banterTimer=setTimeout(()=>{$("banter").style.opacity=0;}, 3400);
-  return line;
+  banterTimer=setTimeout(()=>{$("banter").style.opacity=0;},4200);
+  speak(G.lang+"-"+G.age+"-"+event+"-"+idx,SAY_PRIORITY[event]||1);
+  return pool[idx];
+}
+function say(event){
+  const pool=BANTER[G.lang][G.age][event]; if(!pool||!pool.length) return;
+  const now=performance.now(), cd=SAY_COOLDOWN[event]||0;
+  if(cd&&lastSayAt[event]&&now-lastSayAt[event]<cd) return;
+  lastSayAt[event]=now;
+  let idx=Math.floor(Math.random()*pool.length);
+  if(pool.length>1&&idx===lastLineIdx[event]) idx=(idx+1)%pool.length; /* khong lap cau lien tuc */
+  return sayLine(event,idx);
 }
 let centerTimer=null;
 function centerMsg(text){
@@ -1465,7 +1576,10 @@ function centerMsg(text){
 }
 
 /* ---------- đầu vào: driver ghi vào input, GĐ2 cắm gesture driver vào đây ---------- */
-const input={ keyX:0, keyY:0, boostHeld:false, mouseActive:false };
+const input={ keyX:0, keyY:0, boostHeld:false, mouseActive:false, handBoost:false };
+let controlMode="touch"; /* touch | hand1 | hand2 — tay ảo 14/12/2026 */
+let handSlow=1;
+let lastInteractAt=performance.now();          /* mất dấu tay >400ms: bay chậm lại 0,72 + bất tử ngắn, không chết oan */
 const keys={};
 addEventListener("keydown",e=>{
   keys[e.code]=true; ensureAudio();
@@ -1475,7 +1589,7 @@ addEventListener("keyup",e=>{ keys[e.code]=false; });
 function pollKeys(){
   input.keyX=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0);
   input.keyY=((keys.ArrowUp||keys.KeyW)?1:0)-((keys.ArrowDown||keys.KeyS)?1:0);
-  input.boostHeld=!!(keys.ShiftLeft||keys.ShiftRight||keys.Space)||boostBtnHeld||mouseHeld;
+  input.boostHeld=!!(keys.ShiftLeft||keys.ShiftRight||keys.Space)||boostBtnHeld||mouseHeld||input.handBoost;
 }
 let dragId=null, dragX=0, dragY=0, mouseHeld=false, boostBtnHeld=false;
 const cvs=renderer.domElement;
@@ -1486,7 +1600,7 @@ cvs.addEventListener("pointerdown",e=>{
 });
 addEventListener("pointermove",e=>{
   if(G.state!=="playing") return;
-  if(e.pointerType==="mouse" && e.target===cvs){
+  if(e.pointerType==="mouse" && e.target===cvs && controlMode==="touch"){
     const L=LEVELS[G.level];
     G.targetLat=clamp((e.clientX/innerWidth*2-1)*(L.lat+0.6), -L.lat, L.lat);
     G.targetAlt=clamp((1-e.clientY/innerHeight)*(ALT_MAX+0.9)-0.35, ALT_MIN, ALT_MAX);
@@ -1505,6 +1619,7 @@ btnBoost.addEventListener("pointerdown",e=>{ e.preventDefault(); ensureAudio(); 
   btnBoost.addEventListener(ev,()=>{ boostBtnHeld=false; }));
 $("btnMute").addEventListener("click",()=>{
   muted=!muted; $("btnMute").textContent=muted?"🔇":"🔊";
+  if(muted){ voiceQueue.length=0; if(voiceNow){ try{voiceNow.pause();}catch(e){} voiceNow=null; } }
 });
 
 /* ---------- HUD ---------- */
@@ -1520,10 +1635,11 @@ function updateHUD(){
 /* ---------- luồng màn chơi ---------- */
 function startLevel(idx){
   idx=clamp(Math.floor(idx)||0,0,LEVELS.length-1);
+  voiceQueue.length=0; if(voiceNow){ try{voiceNow.pause();}catch(e){} voiceNow=null; }
   G.level=idx; buildLevel(idx);
   G.state="playing"; G.z=0; G.lat=0; G.alt=1.4; G.targetLat=0; G.targetAlt=1.4;
   G.score=0; G.combo=0; G.hearts=3; G.heartsLost=0; G.boost=40; G.boosting=false;
-  G.invuln=0; G.wobble=0; G.time=0; G.nearSaid=false; G.comboSaidAt=0;
+  G.invuln=0; G.wobble=0; G.time=0; G.nearSaid=false; G.comboSaidAt=0; G.lastPickupAt=-99;
   trailHist.length=0;
   $("hudLevel").textContent="Màn "+(idx+1)+"/"+LEVELS.length+" · "+LEVELS[idx].name;
   $("panelStart").classList.add("hidden");
@@ -1540,7 +1656,9 @@ function endWin(){
   if(G.score>=L.target) stars++;
   if(G.heartsLost===0) stars++;
   save.stars[G.level]=Math.max(save.stars[G.level],stars);
+  const prevBestW=save.best[G.level];
   save.best[G.level]=Math.max(save.best[G.level],G.score);
+  $("winRecord").textContent=recordLine(prevBestW);
   persist(); SFX.win(); say("win");
   $("winStars").textContent="★".repeat(stars)+"☆".repeat(3-stars);
   $("winScore").textContent=G.score+" điểm";
@@ -1555,15 +1673,30 @@ function endWin(){
   $("panelWin").classList.remove("hidden");
   renderLevelRow();
 }
-let encourageTimer=null;
+let encourageTimer=null, loseAt=0;
+function recordLine(prevBest){
+  if(G.score>prevBest&&prevBest>0) return "🏆 KỶ LỤC MỚI! Kỷ lục cũ "+prevBest+" điểm bị phá rồi!";
+  if(prevBest>G.score) return "Kỷ lục: "+prevBest+" điểm · còn "+(prevBest-G.score)+" điểm nữa là phá kỷ lục!";
+  return "Kỷ lục: "+Math.max(prevBest,G.score)+" điểm";
+}
 function endLose(){
-  G.state="lose"; SFX.lose();
+  G.state="lose"; SFX.lose(); loseAt=performance.now();
+  const prevBest=save.best[G.level];
   save.best[G.level]=Math.max(save.best[G.level],G.score); persist();
   $("loseScore").textContent=G.score+" điểm";
+  $("loseRecord").textContent=recordLine(prevBest);
   $("panelLose").classList.remove("hidden");
-  const pool=BANTER[G.age].lose; let i=Math.floor(Math.random()*pool.length);
-  const show=()=>{ $("encourage").textContent="🏮 "+pool[i%pool.length]; i++; };
-  show(); clearInterval(encourageTimer); encourageTimer=setInterval(show,3600);
+  /* thua sat dich / chet vi tham den: ca khia rieng truoc, roi dong vien xoay vong lien tuc */
+  const L=LEVELS[G.level];
+  const special=(G.z>L.len-160)?"nearFinish":((G.time-G.lastPickupAt<1.4)?"greedy":null);
+  const pool=BANTER[G.lang][G.age].lose;
+  let i=Math.floor(Math.random()*pool.length), first=true;
+  const show=()=>{
+    if(first&&special){ $("encourage").textContent="🏮 "+say(special); first=false; }
+    else { first=false; $("encourage").textContent="🏮 "+sayLine("lose",i); i++; }
+    $("banter").style.opacity=0; /* panel thua da hien chu, tranh trung bong thoai */
+  };
+  show(); clearInterval(encourageTimer); encourageTimer=setInterval(show,4300);
 }
 function toMenu(){
   G.state="menu"; clearInterval(encourageTimer);
@@ -1601,15 +1734,33 @@ function renderLevelRow(){
     L.len+"m · "+L.v0+"→"+L.v1+" m/s · "+levelFeatures(L)+" · mục tiêu "+L.target+" điểm";
   $("ageKid").classList.toggle("sel",G.age==="kid");
   $("ageAdult").classList.toggle("sel",G.age==="adult");
+  $("langVi").classList.toggle("sel",G.lang==="vi");
+  $("langEn").classList.toggle("sel",G.lang==="en");
 }
 $("ageKid").addEventListener("click",()=>{ G.age="kid"; persist(); renderLevelRow(); });
 $("ageAdult").addEventListener("click",()=>{ G.age="adult"; persist(); renderLevelRow(); });
+$("langVi").addEventListener("click",()=>{ G.lang="vi"; persist(); renderLevelRow(); });
+$("langEn").addEventListener("click",()=>{ G.lang="en"; persist(); renderLevelRow(); });
 $("btnPlay").addEventListener("click",()=>{ ensureAudio(); SFX.click(); startLevel(G.level); });
 $("btnNext").addEventListener("click",()=>{ ensureAudio(); startLevel(Math.min(LEVELS.length-1,G.level+1)); });
 $("btnReplayWin").addEventListener("click",()=>{ ensureAudio(); startLevel(G.level); });
 $("btnReplayLose").addEventListener("click",()=>{ ensureAudio(); clearInterval(encourageTimer); startLevel(G.level); });
 $("btnMenuWin").addEventListener("click",toMenu);
 $("btnMenuLose").addEventListener("click",toMenu);
+$("panelLose").addEventListener("click",e=>{
+  if(e.target.id==="btnMenuLose") return;
+  if(performance.now()-loseAt<700) return; /* tranh cham nham ngay khi thua */
+  ensureAudio(); clearInterval(encourageTimer); startLevel(G.level);
+});
+addEventListener("keydown",e=>{
+  if((e.code==="Space"||e.code==="Enter")&&G.state==="lose"&&performance.now()-loseAt>500){
+    ensureAudio(); clearInterval(encourageTimer); startLevel(G.level);
+  } else if((e.code==="Space"||e.code==="Enter")&&G.state==="win"){
+    ensureAudio();
+    if(G.level<LEVELS.length-1&&unlocked(G.level+1)) startLevel(G.level+1);
+    else startLevel(G.level);
+  }
+});
 
 /* ---------- va chạm / nhặt ---------- */
 function addScore(base){
@@ -1617,7 +1768,7 @@ function addScore(base){
   G.score+=gain; return gain;
 }
 function onPickup(kind){
-  G.combo++;
+  G.combo++; G.lastPickupAt=G.time;
   if(kind==="ring"){ addScore(60); G.boost=clamp(G.boost+16,0,100); SFX.ring(); say("ring"); }
   else { addScore(10); G.boost=clamp(G.boost+5,0,100); SFX.lantern(G.combo); }
   const m=comboMult();
@@ -1651,6 +1802,7 @@ function animate(){
   fpsAcc+=dt; fpsN++; fpsT+=dt;
   if(fpsT>=0.5){ G.fps=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0; fpsT=0; }
   const L=LEVELS[G.level];
+  handTick(dt); /* tay ảo: nhận diện + lái (chỉ lái khi đang chơi) */
 
   if(G.state==="playing"){
     G.time+=dt;
@@ -1675,7 +1827,7 @@ function animate(){
     G.boosting=wantBoost;
     if(G.boosting) G.boost=clamp(G.boost-26*dt,0,100);
     const baseSpeed=lerp(L.v0,L.v1,clamp(G.z/L.len,0,1));
-    G.speed=baseSpeed*(G.boosting?1.4:1)*(G.wobble>0?0.72:1);
+    G.speed=baseSpeed*(G.boosting?1.4:1)*(G.wobble>0?0.72:1)*handSlow;
     G.z+=G.speed*dt;
     G.invuln=Math.max(0,G.invuln-dt);
     G.wobble=Math.max(0,G.wobble-dt);
@@ -1704,6 +1856,12 @@ function animate(){
       if(o.moveAmp){
         o.lat=o.baseLat+Math.sin(G.time*1.1+o.movePhase)*o.moveAmp;
         trackPoint(o.z,o.lat,o.alt,V3); o.mesh.position.copy(V3);
+      }
+      if(!o.passed && o.z<G.z-1.3){
+        o.passed=true;
+        const inBand=(G.alt+0.9)>o.altLo&&(G.alt+0.9)<o.altHi;
+        if(inBand&&Math.abs(G.lat-o.lat)<o.halfLat+1.0&&G.invuln<=0) say("nearMiss");
+        else if((G.alt+0.9)>o.altHi+0.3&&Math.abs(G.lat-o.lat)<o.halfLat+0.7) say("jump");
       }
       if(o.hitDone) continue;
       if(Math.abs(o.z-G.z)<1.15 && Math.abs(G.lat-o.lat)<o.halfLat+0.42 &&
@@ -1771,6 +1929,9 @@ function animate(){
     if(G.state==="playing" && G.z>=L.len) endWin();
     updateHUD();
   } else {
+    if(G.state==="menu"&&audioUnlocked&&performance.now()-lastInteractAt>25000){
+      lastInteractAt=performance.now(); say("idle");
+    }
     /* menu/thắng/thua: ván lơ lửng tại chỗ cho cảnh sống */
     G.lat=Math.sin(t*0.5)*0.5; G.alt=1.4+Math.sin(t*1.3)*0.16;
     G.speed=0; G.boosting=false;
@@ -1837,6 +1998,406 @@ buildLevel(0); renderLevelRow(); updateHUD();
 camera.position.set(cx(0), 4.6, 11);
 animate();
 
+
+/* ============================================================
+   TAY ẢO 14/12/2026 — 2 cách lái bằng webcam (thầy lệnh làm cả hai):
+   ✋ 1 tay lái: dịch tay trái/phải lái, hất lên nhảy, ấn xuống cúi, nắm đấm tăng tốc.
+   🙌 2 tay như rối: nghiêng hai tay lái, giơ cả hai nhảy, hạ cả hai cúi,
+      nắm cả hai đấm tăng tốc.
+   Engine: MediaPipe HandLandmarker (tasks-vision 0.10.14, cùng pattern Pickleball),
+   làm mượt EMA + dự đoán ~40ms bù trễ. Camera chỉ mở khi chọn chế độ tay;
+   về vuốt chạm là tắt camera. Mất dấu tay >400ms: ván trôi về giữa, bay chậm
+   0,72 + bất tử ngắn — không chết oan vì mất dấu.
+   ?hand=1 / ?hand=2: mở sẵn chế độ (vẫn chờ bấm bật camera).
+   ?demo=hand1 / ?demo=hand2: tay tổng hợp tự diễn (QA + quay video hướng dẫn).
+   ============================================================ */
+const handParams=new URLSearchParams(location.search);
+let DEMO_HAND=handParams.get("demo"); /* hand1 | hand2 | null */
+const handState={
+  mode:"touch", camOn:false, camStarting:false, landmarker:null, stream:null,
+  lastSeenAt:0, lastVideoTime:-1, hands:[], /* tay đã làm mượt, toạ độ màn hình (gương) */
+  fist:[false,false], jumpUntil:0, prompt:"", calibrating:false, calibHoldSince:0,
+  calib:{cx:0.5, cy:0.52, scale:0.16, done:false}, demoT:0, frames:0, err:"",
+};
+try{
+  const saved=JSON.parse(localStorage.getItem("luotVanHandCalib")||"null");
+  if(saved && typeof saved.cx==="number") handState.calib=saved;
+}catch(e){}
+function saveCalib(){ try{ localStorage.setItem("luotVanHandCalib",JSON.stringify(handState.calib)); }catch(e){} }
+
+const GUIDE_TEXT={
+  hand1:{ title:"✋ 1 TAY LÁI", body:
+    "🖐️ Giơ <b>1 bàn tay</b> trước camera — tay bạn là cần lái!<br>"+
+    "↔️ <b>Dịch tay trái / phải</b> → ván lách theo<br>"+
+    "⬆️ <b>Hất tay lên</b> → nhảy vọt · ⬇️ <b>ấn tay xuống</b> → cúi né<br>"+
+    "✊ <b>Nắm đấm</b> → tăng tốc ⚡<br>"+
+    "📏 Ngồi/đứng cách camera ~1m, đủ sáng. Lần đầu: xòe tay giữ yên 1 giây để đo tay.<br>↻ Thua rồi? <b>Nắm đấm giữ nửa giây</b> là bay lại ngay!" },
+  hand2:{ title:"🙌 2 TAY NHƯ RỐI", body:
+    "👐 Giơ <b>cả hai tay</b> như cầm hai sợi dây rối!<br>"+
+    "🎡 <b>Nghiêng hai tay</b> (tay này cao tay kia thấp) → ván nghiêng lái theo<br>"+
+    "⬆️ <b>Giơ cả hai tay</b> → nhảy vọt · ⬇️ <b>hạ cả hai</b> → cúi né<br>"+
+    "✊✊ <b>Nắm cả hai đấm</b> → tăng tốc ⚡<br>"+
+    "📏 Ngồi/đứng cách camera ~1m, đủ sáng, hai tay trong khung hình.<br>↻ Thua rồi? <b>Nắm cả hai đấm giữ nửa giây</b> là bay lại ngay!" },
+  touch:{ title:"👆 VUỐT CHẠM", body:
+    "🖐️ <b>Kéo/vuốt</b> để lái trái–phải, lên–xuống<br>"+
+    "⌨️ Phím mũi tên / WASD · 🖱️ Di chuột<br>"+
+    "⚡ Giữ nút ⚡ hoặc Shift để tăng tốc<br>"+
+    "📷 Muốn lái bằng tay ảo? Chọn ✋ 1 tay lái hoặc 🙌 2 tay như rối ở màn hình chính." },
+};
+function showGuide(mode){
+  const g=GUIDE_TEXT[mode]||GUIDE_TEXT.touch;
+  $("guideTitle").textContent=g.title;
+  $("guideBody").innerHTML=g.body;
+  $("panelGuide").classList.remove("hidden");
+}
+function guideSeen(mode){ try{ return !!localStorage.getItem("luotVanGuide_"+mode); }catch(e){ return false; } }
+function markGuideSeen(mode){ try{ localStorage.setItem("luotVanGuide_"+mode,"1"); }catch(e){} }
+
+function setHandPrompt(text){
+  if(handState.prompt===text) return;
+  handState.prompt=text;
+  const el=$("handMsg");
+  el.textContent=text;
+  el.classList.toggle("hidden",!text);
+}
+function refreshCtlButtons(){
+  $("ctlTouch").classList.toggle("sel",controlMode==="touch");
+  $("ctlHand1").classList.toggle("sel",controlMode==="hand1");
+  $("ctlHand2").classList.toggle("sel",controlMode==="hand2");
+}
+function setControlMode(mode,opts){
+  opts=opts||{};
+  controlMode=mode; handState.mode=mode;
+  refreshCtlButtons();
+  input.handBoost=false; handSlow=1;
+  if(mode==="touch"){
+    stopHandCamera();
+    $("handPreview").classList.add("hidden");
+    $("btnRecalib").classList.add("hidden");
+    $("btnCam").classList.add("hidden");
+    setHandPrompt("");
+    return;
+  }
+  $("handPreview").classList.remove("hidden");
+  $("btnRecalib").classList.remove("hidden");
+  if(DEMO_HAND){ handState.calib.done=true; setHandPrompt("🎬 Tay ảo mẫu đang diễn — bản thật dùng camera của bạn"); return; }
+  if(!guideSeen(mode) && !opts.skipGuide){ showGuide(mode); markGuideSeen(mode); }
+  if(opts.startCam) startHandCamera();
+  else if(!handState.camOn) $("btnCam").classList.remove("hidden");
+}
+$("ctlTouch").addEventListener("click",()=>{ ensureAudio(); SFX.click(); setControlMode("touch"); });
+$("ctlHand1").addEventListener("click",()=>{ ensureAudio(); SFX.click(); setControlMode("hand1",{startCam:true}); });
+$("ctlHand2").addEventListener("click",()=>{ ensureAudio(); SFX.click(); setControlMode("hand2",{startCam:true}); });
+$("btnCam").addEventListener("click",()=>{ ensureAudio(); startHandCamera(); });
+$("btnHelp").addEventListener("click",()=>{ ensureAudio(); showGuide(controlMode); });
+$("btnHelpMenu").addEventListener("click",()=>{ ensureAudio(); showGuide(controlMode); });
+$("btnGuideOk").addEventListener("click",()=>{
+  ensureAudio(); SFX.click();
+  $("panelGuide").classList.add("hidden");
+  if(controlMode!=="touch" && !DEMO_HAND) startHandCamera();
+});
+function requestRecalib(){
+  handState.calib.done=false; handState.calibrating=true; handState.calibHoldSince=0;
+  setHandPrompt("📏 Xòe tay, giữ yên 1 giây để đo tay nhé…");
+}
+$("btnRecalib").addEventListener("click",requestRecalib);
+$("btnGuideRecalib").addEventListener("click",()=>{ $("panelGuide").classList.add("hidden"); requestRecalib();
+  if(controlMode!=="touch" && !DEMO_HAND) startHandCamera(); });
+
+async function initHandLandmarker(){
+  if(handState.landmarker) return handState.landmarker;
+  const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+  const fileset=await vision.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const modelPath="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  const opts={ baseOptions:{modelAssetPath:modelPath,delegate:(handParams.get("delegate")==="cpu"?"CPU":"GPU")},
+    runningMode:"VIDEO", numHands:2,
+    minHandDetectionConfidence:0.6, minHandPresenceConfidence:0.5, minTrackingConfidence:0.5 };
+  try{ handState.landmarker=await vision.HandLandmarker.createFromOptions(fileset,opts); }
+  catch(e){ handState.landmarker=await vision.HandLandmarker.createFromOptions(fileset,
+    {...opts,baseOptions:{modelAssetPath:modelPath,delegate:"CPU"}}); }
+  return handState.landmarker;
+}
+async function startHandCamera(){
+  if(handState.camOn||handState.camStarting||DEMO_HAND) return;
+  handState.camStarting=true;
+  $("btnCam").classList.add("hidden");
+  setHandPrompt("⏳ Đang mở camera + tải mô hình bắt tay…");
+  try{
+    await initHandLandmarker();
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:640},height:{ideal:480},facingMode:"user"}, audio:false });
+    handState.stream=stream;
+    const v=$("handVideo"); v.srcObject=stream;
+    await v.play();
+    handState.camOn=true; handState.lastSeenAt=performance.now();
+    setHandPrompt(handState.calib.done?"✋ Đưa tay vào khung hình nhé!":
+      "📏 Xòe tay, giữ yên 1 giây để đo tay nhé…");
+    if(!handState.calib.done) handState.calibrating=true;
+  }catch(e){
+    handState.err=String(e&&e.message||e);
+    setHandPrompt("📷 Chưa mở được camera — cho phép camera rồi bấm thử lại nhé 🙏 (vuốt chạm vẫn chơi được)");
+    $("btnCam").classList.remove("hidden");
+  }
+  handState.camStarting=false;
+}
+function stopHandCamera(){
+  if(handState.stream){ handState.stream.getTracks().forEach(t=>t.stop()); handState.stream=null; }
+  const v=$("handVideo"); if(v) v.srcObject=null;
+  handState.camOn=false; handState.hands=[]; input.handBoost=false;
+  drawVirtualHands([]);
+}
+
+/* --- nhận diện nắm đấm: đầu ngón cụp gần cổ tay --- */
+function isFist(lm){
+  const wrist=lm[0], palmLen=Math.hypot(lm[9].x-wrist.x,lm[9].y-wrist.y)||0.001;
+  let curled=0;
+  for(const tip of [8,12,16,20]){
+    if(Math.hypot(lm[tip].x-wrist.x,lm[tip].y-wrist.y)<palmLen*1.25) curled++;
+  }
+  return curled>=3;
+}
+/* --- tay tổng hợp cho ?demo=hand1|hand2 (QA + quay video) --- */
+function synthHand(sx,sy,fist,tilt){
+  /* sx,sy: tâm cổ tay theo toạ độ màn hình (gương); trả landmark toạ độ camera */
+  const s=0.16, pts=[];
+  const open=[[0,0],[-0.32,-0.18],[-0.48,-0.34],[-0.58,-0.48],[-0.66,-0.60],
+    [-0.30,-0.92],[-0.33,-1.28],[-0.35,-1.52],[-0.36,-1.72],
+    [-0.10,-1.0],[-0.11,-1.42],[-0.11,-1.70],[-0.11,-1.92],
+    [0.12,-0.96],[0.13,-1.34],[0.14,-1.60],[0.14,-1.80],
+    [0.32,-0.84],[0.35,-1.14],[0.37,-1.34],[0.38,-1.50]];
+  const fistP=[[0,0],[-0.30,-0.16],[-0.44,-0.30],[-0.40,-0.52],[-0.28,-0.66],
+    [-0.30,-0.92],[-0.32,-1.10],[-0.30,-0.92],[-0.26,-0.72],
+    [-0.10,-1.0],[-0.11,-1.18],[-0.10,-0.96],[-0.07,-0.74],
+    [0.12,-0.96],[0.13,-1.12],[0.13,-0.92],[0.12,-0.72],
+    [0.32,-0.84],[0.34,-0.98],[0.34,-0.80],[0.32,-0.64]];
+  const src=fist?fistP:open, cos=Math.cos(tilt||0), sin=Math.sin(tilt||0);
+  for(const p of src){
+    const lx=p[0]*s, ly=p[1]*s;
+    const rx=lx*cos-ly*sin, ry=lx*sin+ly*cos;
+    pts.push({x:1-(sx+rx), y:sy+ry}); /* sang toạ độ camera (chưa gương) */
+  }
+  return pts;
+}
+function demoHands(t){
+  /* vòng diễn 16 giây: giữa → trái → phải → giữa → hất lên → ấn xuống → nắm đấm */
+  const ph=t%16;
+  const seg=(a,b,t0,t1)=>{ const k=clamp((ph-t0)/(t1-t0),0,1);
+    return a+(b-a)*(k*k*(3-2*k)); };
+  if(DEMO_HAND==="hand2"){
+    let tilt=0, y=0.52, fist=false;
+    if(ph<2){ tilt=seg(0,-0.55,0.6,1.8); }
+    else if(ph<4){ tilt=seg(-0.55,0.55,2.4,3.8); }
+    else if(ph<5.5){ tilt=seg(0.55,0,4.2,5.2); }
+    else if(ph<7.5){ y=seg(0.52,0.26,5.8,6.4); if(ph>6.9) y=seg(0.26,0.52,6.9,7.5); }
+    else if(ph<9.5){ y=seg(0.52,0.78,7.8,8.4); if(ph>8.9) y=seg(0.78,0.52,8.9,9.5); }
+    else if(ph<12){ fist=ph>9.8&&ph<11.6; }
+    const dx=0.21, dy=Math.sin(tilt)*dx;
+    return [synthHand(0.5-dx, y-dy, fist, tilt), synthHand(0.5+dx, y+dy, fist, tilt)];
+  }
+  let x=0.5, y=0.52, fist=false;
+  if(ph<2) x=seg(0.5,0.24,0.6,1.8);
+  else if(ph<4) x=seg(0.24,0.76,2.4,3.8);
+  else if(ph<5.5) x=seg(0.76,0.5,4.2,5.2);
+  else if(ph<7.5){ y=seg(0.52,0.24,5.8,6.2); if(ph>6.8) y=seg(0.24,0.52,6.8,7.5); }
+  else if(ph<9.5){ y=seg(0.52,0.80,7.8,8.4); if(ph>8.9) y=seg(0.80,0.52,8.9,9.5); }
+  else if(ph<12) fist=ph>9.8&&ph<11.6;
+  return [synthHand(x,y,fist,0)];
+}
+
+/* --- vẽ tay ảo nhà: lòng bàn tay + ống tay áo xanh viền vàng --- */
+function drawVirtualHands(hands){
+  const cv=$("handCanvas"); if(!cv) return;
+  const g=cv.getContext("2d"), W=cv.width, H=cv.height;
+  g.clearRect(0,0,W,H);
+  if(DEMO_HAND){ const gr=g.createLinearGradient(0,0,0,H);
+    gr.addColorStop(0,"rgba(58,28,94,.92)"); gr.addColorStop(1,"rgba(122,58,110,.92)");
+    g.fillStyle=gr; g.fillRect(0,0,W,H); }
+  const FINGERS=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+  for(const lm of hands){
+    const P=lm.map(p=>({x:p.x*W,y:p.y*H}));
+    const wrist=P[0], mid=P[9];
+    const palmLen=Math.hypot(mid.x-wrist.x,mid.y-wrist.y)||40;
+    const ang=Math.atan2(mid.y-wrist.y,mid.x-wrist.x);
+    /* ống tay áo xanh từ cổ tay kéo xuống, viền vàng */
+    g.save(); g.translate(wrist.x,wrist.y); g.rotate(ang+Math.PI/2);
+    const sw=palmLen*0.95;
+    g.fillStyle="#2456c8";
+    g.beginPath();
+    g.moveTo(-sw*0.42,0); g.lineTo(sw*0.42,0);
+    g.lineTo(sw*0.62,palmLen*1.5); g.lineTo(-sw*0.62,palmLen*1.5);
+    g.closePath(); g.fill();
+    g.fillStyle="#ffd94d"; g.fillRect(-sw*0.46,palmLen*0.10,sw*0.92,palmLen*0.13);
+    g.fillStyle="#1a3f96"; g.fillRect(-sw*0.50,palmLen*0.30,sw*1.0,palmLen*0.10);
+    g.restore();
+    /* ngón tay: viên nang màu da */
+    g.lineCap="round"; g.lineJoin="round";
+    for(const f of FINGERS){
+      g.strokeStyle="#e8a878"; g.lineWidth=palmLen*0.30;
+      g.beginPath(); g.moveTo(P[f[0]].x,P[f[0]].y);
+      for(let i=1;i<f.length;i++) g.lineTo(P[f[i]].x,P[f[i]].y);
+      g.stroke();
+      g.strokeStyle="#f6c79b"; g.lineWidth=palmLen*0.22;
+      g.beginPath(); g.moveTo(P[f[0]].x,P[f[0]].y);
+      for(let i=1;i<f.length;i++) g.lineTo(P[f[i]].x,P[f[i]].y);
+      g.stroke();
+    }
+    /* lòng bàn tay */
+    const cx=(P[0].x+P[5].x+P[9].x+P[17].x)/4, cy=(P[0].y+P[5].y+P[9].y+P[17].y)/4;
+    g.save(); g.translate(cx,cy); g.rotate(ang+Math.PI/2);
+    g.fillStyle="#f6c79b";
+    g.beginPath(); g.ellipse(0,0,palmLen*0.52,palmLen*0.62,0,0,Math.PI*2); g.fill();
+    g.fillStyle="rgba(232,168,120,.55)";
+    g.beginPath(); g.ellipse(0,palmLen*0.18,palmLen*0.36,palmLen*0.34,0,0,Math.PI*2); g.fill();
+    g.restore();
+  }
+}
+
+/* --- xử lý tay → lái ván (dùng chung camera thật + demo tổng hợp) --- */
+let smoothHands=[], prevWrist=[], lastProcessAt=0;
+function processHands(rawCamHands,now){
+  /* rawCamHands: mảng landmark toạ độ camera; đổi sang toạ độ màn hình gương */
+  const dtP=clamp((now-lastProcessAt)/1000,0.001,0.1); lastProcessAt=now;
+  const screen=rawCamHands.map(lm=>lm.map(p=>({x:1-p.x,y:p.y})));
+  /* làm mượt EMA từng khớp + dự đoán cổ tay ~40ms bù trễ (pattern Pickleball) */
+  const alpha=1-Math.exp(-dtP/0.045);
+  if(smoothHands.length!==screen.length){ smoothHands=screen; prevWrist=screen.map(lm=>({...lm[0]})); }
+  else{
+    smoothHands=screen.map((lm,hi)=>lm.map((p,pi)=>{
+      const s=smoothHands[hi][pi];
+      return {x:s.x+(p.x-s.x)*alpha, y:s.y+(p.y-s.y)*alpha};
+    }));
+  }
+  const hands=smoothHands;
+  handState.hands=hands;
+  handState.fist=hands.map(isFist);
+  drawVirtualHands(hands);
+  if(!hands.length) return;
+  handState.lastSeenAt=now; handState.frames++;
+  const L=LEVELS[G.level], calib=handState.calib;
+
+  /* hiệu chuẩn: xòe tay giữ yên 1 giây → tâm nghỉ + cỡ tay */
+  if(handState.calibrating){
+    const w=hands[0][0], pw=prevWrist[0]||w;
+    const still=Math.hypot(w.x-pw.x,w.y-pw.y)<0.004 && !handState.fist[0];
+    if(still){
+      if(!handState.calibHoldSince) handState.calibHoldSince=now;
+      else if(now-handState.calibHoldSince>1000){
+        calib.cx=clamp(w.x,0.3,0.7); calib.cy=clamp(w.y,0.35,0.75);
+        calib.scale=Math.hypot(hands[0][9].x-w.x,hands[0][9].y-w.y);
+        calib.done=true; handState.calibrating=false; saveCalib();
+        setHandPrompt("✅ Đo tay xong! Lái thử nào ✋");
+        setTimeout(()=>{ if(handState.prompt.indexOf("Đo tay xong")>=0) setHandPrompt(""); },2200);
+      }
+    } else handState.calibHoldSince=0;
+  }
+
+  /* vận tốc cổ tay (cho hất lên = nhảy) */
+  const vel=hands.map((lm,hi)=>{
+    const pw=prevWrist[hi]||lm[0];
+    return {x:(lm[0].x-pw.x)/dtP, y:(lm[0].y-pw.y)/dtP};
+  });
+  prevWrist=hands.map(lm=>({...lm[0]}));
+
+  if(G.state==="lose"){
+    const fistNow=controlMode==="hand1"?handState.fist[0]
+      :(handState.fist[0]&&handState.fist[1]);
+    if(fistNow&&performance.now()-loseAt>700){
+      if(!handState.fistHoldSince) handState.fistHoldSince=now;
+      else if(now-handState.fistHoldSince>450){
+        handState.fistHoldSince=0; clearInterval(encourageTimer); startLevel(G.level);
+      }
+    } else handState.fistHoldSince=0;
+    input.handBoost=false; return;
+  }
+  if(G.state!=="playing"){ input.handBoost=false; return; }
+
+  const altFromY=(y)=>{
+    const dy=calib.cy-y; /* tay cao hơn tâm nghỉ → bay cao */
+    if(Math.abs(dy)<0.025) return 1.45;
+    return clamp(1.45+dy*6.5,ALT_MIN,ALT_MAX);
+  };
+  if(controlMode==="hand1"){
+    const w=hands[0][0];
+    const dx=w.x-calib.cx;
+    const latN=Math.abs(dx)<0.02?0:clamp(dx/0.30,-1,1);
+    G.targetLat=latN*L.lat;
+    if(vel[0].y<-1.05) handState.jumpUntil=now+480; /* hất lên = nhảy vọt */
+    G.targetAlt=now<handState.jumpUntil?ALT_MAX:altFromY(w.y);
+    input.handBoost=handState.fist[0];
+    if(!handState.calibrating) setHandPrompt("");
+  } else if(controlMode==="hand2"){
+    if(hands.length<2){
+      setHandPrompt("🙌 Đưa cả hai tay vào khung hình nhé");
+      input.handBoost=false;
+      G.targetLat+=(0-G.targetLat)*Math.min(1,dtP*1.2); /* trôi về giữa, không chết oan */
+      G.targetAlt+=(1.45-G.targetAlt)*Math.min(1,dtP*1.2);
+      return;
+    }
+    const sorted=[...hands].sort((a,b)=>a[0].x-b[0].x);
+    const wl=sorted[0][0], wr=sorted[1][0];
+    const tilt=Math.atan2(wr.y-wl.y,Math.max(wr.x-wl.x,0.05)); /* tay phải thấp → nghiêng phải */
+    const midX=(wl.x+wr.x)/2, midY=(wl.y+wr.y)/2;
+    const latN=clamp((tilt/0.5)*0.78+((midX-calib.cx)/0.30)*0.34,-1,1);
+    G.targetLat=latN*L.lat;
+    const bothFlick=vel.every(v=>v.y<-0.95);
+    if(bothFlick) handState.jumpUntil=now+480;
+    G.targetAlt=now<handState.jumpUntil?ALT_MAX:altFromY(midY);
+    input.handBoost=handState.fist[0]&&handState.fist[1];
+    if(!handState.calibrating) setHandPrompt("");
+  }
+}
+
+function handTick(dt){
+  if(controlMode==="touch"){ handSlow=1; return; }
+  const now=performance.now();
+  if(DEMO_HAND){
+    const realDt=handState.lastTickAt?clamp((now-handState.lastTickAt)/1000,0,0.25):dt;
+    handState.lastTickAt=now;
+    handState.demoT+=realDt;
+    processHands(demoHands(handState.demoT),now);
+    handSlow=1;
+    return;
+  }
+  if(handState.camOn && handState.landmarker){
+    const v=$("handVideo");
+    if(v.readyState>=2 && v.currentTime!==handState.lastVideoTime &&
+       now-(handState.lastDetectAt||0)>=50){ /* nhan dien toi da ~20fps, nhuong CPU cho game */
+      handState.lastVideoTime=v.currentTime; handState.lastDetectAt=now;
+      try{
+        handState.detectCalls=(handState.detectCalls||0)+1;
+        const res=handState.landmarker.detectForVideo(v,now);
+        processHands(res.landmarks||[],now);
+      }catch(e){ /* một khung lỗi không sao */ }
+    }
+  }
+  /* mất dấu tay >400ms khi đang chơi: trôi về giữa + chậm lại + bất tử ngắn */
+  const lostFor=now-handState.lastSeenAt;
+  if(G.state==="playing" && handState.camOn && lostFor>400){
+    handSlow=0.72;
+    G.invuln=Math.max(G.invuln,0.35);
+    G.targetLat+=(0-G.targetLat)*Math.min(1,dt*1.1);
+    G.targetAlt+=(1.45-G.targetAlt)*Math.min(1,dt*1.1);
+    input.handBoost=false;
+    setHandPrompt(controlMode==="hand2"?"🙌 Đưa cả hai tay vào khung hình nhé":"✋ Đưa tay vào khung hình nhé");
+  } else handSlow=1;
+}
+
+/* chú thích lớn cho video hướng dẫn (QA/quay) */
+function setCaption(text){
+  const el=$("caption");
+  el.textContent=text||"";
+  el.classList.toggle("hidden",!text);
+}
+
+/* mở sẵn chế độ theo link: ?hand=1|2 (chờ bấm bật camera), ?demo=hand1|hand2 */
+if(DEMO_HAND==="hand1"||DEMO_HAND==="hand2"){
+  setControlMode(DEMO_HAND,{skipGuide:true});
+} else if(handParams.get("hand")==="1"||handParams.get("hand")==="2"){
+  setControlMode("hand"+handParams.get("hand"),{});
+}
+
+
 /* hooks cho QA tự động (không ảnh hưởng người chơi) */
 window.__game={
   buildId:BUILD_ID,
@@ -1876,6 +2437,19 @@ window.__game={
   },
   counts:()=>({ rings:G.rings.length, lanterns:G.lanterns.length,
     obstacles:G.obstacles.length, monsters:G.monsters.length }),
+  setControl:(m)=>setControlMode(m,{skipGuide:true,startCam:true}),
+  showGuide:(m)=>showGuide(m||controlMode),
+  setCaption:(t)=>setCaption(t),
+  say:(e)=>say(e),
+  setDemoMode:(m)=>{ DEMO_HAND=m; controlMode=m; handState.mode=m; handState.demoT=0;
+    handState.calib.done=true; refreshCtlButtons();
+    $("handPreview").classList.remove("hidden"); },
+  voiceLog:()=>window.__voiceLog.slice(),
+  voiceReady:()=>!!voiceData,
+  handState:()=>({ mode:controlMode, camOn:handState.camOn, hands:handState.hands.length,
+    fist:handState.fist.slice(), frames:handState.frames, detectCalls:handState.detectCalls||0, prompt:handState.prompt,
+    calib:{...handState.calib}, demoT:+handState.demoT.toFixed(2), fps:G.fps, targetLat:+G.targetLat.toFixed(2), targetAlt:+G.targetAlt.toFixed(2),
+    boosting:G.boosting, err:handState.err }),
 };
 </script>
 </body>
